@@ -1,8 +1,0 @@
-# Handle line endings automatically for files detected as text 
-# and leave binary files (like images) alone.
-* text=auto
-
-# Explicitly declare text files you want to always be LF
-*.dart text eol=lf
-*.yaml text eol=lf
-*.json text eol=lf
