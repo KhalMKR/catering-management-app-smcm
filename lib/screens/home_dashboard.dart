@@ -13,18 +13,25 @@ class HomeDashboard extends StatelessWidget {
       backgroundColor: Colors.white,
       appBar: AppBar(
         backgroundColor: Colors.black,
-        title: Text("Hi, Puan Azlin", style: TextStyle(color: Color(0xFFFFD700))),
+        title: Text(
+          "Hi, Puan Azlin",
+          style: TextStyle(color: Color(0xFFFFD700)),
+        ),
         actions: [
           // This is your Notification Bell with a red dot
           Stack(
             children: [
-              IconButton(icon: Icon(Icons.notifications, color: Color(0xFFFFD700)), onPressed: () {}),
+              IconButton(
+                icon: Icon(Icons.notifications, color: Color(0xFFFFD700)),
+                onPressed: () {},
+              ),
               Positioned(
-                right: 11, top: 11,
+                right: 11,
+                top: 11,
                 child: CircleAvatar(radius: 6, backgroundColor: Colors.red),
-              )
+              ),
             ],
-          )
+          ),
         ],
       ),
       body: Padding(
@@ -32,9 +39,12 @@ class HomeDashboard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text("Overview", style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+            Text(
+              "Overview",
+              style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+            ),
             SizedBox(height: 15),
-            
+
             // Here we use the StatsCard "bricks"
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -44,16 +54,22 @@ class HomeDashboard extends StatelessWidget {
                 StatsCard(title: "Pending", value: "5", icon: Icons.timer),
               ],
             ),
-            
+
             SizedBox(height: 30),
-            Text("Today's Timeline", style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
-            
+            Text(
+              "Today's Timeline",
+              style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+            ),
+
             // This is your activity timeline
             Expanded(
               child: ListView(
                 children: [
                   ListTile(
-                    leading: Icon(Icons.radio_button_checked, color: Colors.gold),
+                    leading: Icon(
+                      Icons.radio_button_checked,
+                      color: Colors.orange,
+                    ),
                     title: Text("09:00 AM - Kitchen Prep"),
                     subtitle: Text("Status: In Progress"),
                   ),
