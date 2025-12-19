@@ -1,22 +1,37 @@
 import 'package:flutter/material.dart';
-import 'pages/landing_page.dart';
+// This line connects your main file to the dashboard you created
+import 'screens/home_dashboard.dart'; 
 
 void main() {
-  runApp(const MyApp());
+  runApp(const AleendzApp());
 }
 
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+class AleendzApp extends StatelessWidget {
+  const AleendzApp({super.key});
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Chung.Co Catering',
+      title: 'Aleendz Grab Foodie',
+      debugShowCheckedModeBanner: false,
+      // This section sets the global colors for the whole app
       theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.orange),
-        useMaterial3: true,
+        primaryColor: const Color(0xFFFFD700), // Gold
+        scaffoldBackgroundColor: Colors.white,
+        appBarTheme: const AppBarTheme(
+          backgroundColor: Colors.black,
+          iconTheme: IconThemeData(color: Color(0xFFFFD700)),
+        ),
+        // This ensures all buttons follow the gold theme
+        elevatedButtonTheme: ElevatedButtonThemeData(
+          style: ElevatedButton.styleFrom(
+            backgroundColor: const Color(0xFFFFD700),
+            foregroundColor: Colors.black,
+          ),
+        ),
       ),
-      home: const LandingPage(),
+      // This tells the app to open your HomeDashboard first
+      home: HomeDashboard(),
     );
   }
 }
