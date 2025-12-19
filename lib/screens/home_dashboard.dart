@@ -1,0 +1,73 @@
+import 'package:flutter/material.dart';
+import '../widgets/stats_widget.dart'; // We import your brick
+import '../services/notify_service.dart'; // We import your brain
+
+class HomeDashboard extends StatelessWidget {
+  final NotificationService service = NotificationService();
+
+  HomeDashboard({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.white,
+      appBar: AppBar(
+        backgroundColor: Colors.black,
+        title: Text("Hi, Puan Azlin", style: TextStyle(color: Color(0xFFFFD700))),
+        actions: [
+          // This is your Notification Bell with a red dot
+          Stack(
+            children: [
+              IconButton(icon: Icon(Icons.notifications, color: Color(0xFFFFD700)), onPressed: () {}),
+              Positioned(
+                right: 11, top: 11,
+                child: CircleAvatar(radius: 6, backgroundColor: Colors.red),
+              )
+            ],
+          )
+        ],
+      ),
+      body: Padding(
+        padding: EdgeInsets.all(16.0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text("Overview", style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+            SizedBox(height: 15),
+            
+            // Here we use the StatsCard "bricks"
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                StatsCard(title: "Revenue", value: "RM 4k", icon: Icons.money),
+                StatsCard(title: "Events", value: "12", icon: Icons.event),
+                StatsCard(title: "Pending", value: "5", icon: Icons.timer),
+              ],
+            ),
+            
+            SizedBox(height: 30),
+            Text("Today's Timeline", style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+            
+            // This is your activity timeline
+            Expanded(
+              child: ListView(
+                children: [
+                  ListTile(
+                    leading: Icon(Icons.radio_button_checked, color: Colors.gold),
+                    title: Text("09:00 AM - Kitchen Prep"),
+                    subtitle: Text("Status: In Progress"),
+                  ),
+                  ListTile(
+                    leading: Icon(Icons.radio_button_off),
+                    title: Text("12:00 PM - Delivery to UNIMAS"),
+                    subtitle: Text("Status: Pending"),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
