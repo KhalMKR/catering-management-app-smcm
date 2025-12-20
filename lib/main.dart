@@ -35,8 +35,8 @@ class AleendzApp extends StatelessWidget {
           ),
         ),
       ),
-      // This tells the app to open your HomeDashboard first
-      home: HomeDashboard(),
+      // Changed to start with LandingPage for the new flow
+      home: LandingPage(),
     );
   }
 }

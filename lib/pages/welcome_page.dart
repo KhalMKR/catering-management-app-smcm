@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'dart:ui';
+import 'authbottomsheet.dart'; // Adjust import path if needed
 
 class WelcomePage extends StatelessWidget {
   const WelcomePage({super.key});
@@ -79,10 +80,9 @@ class WelcomePage extends StatelessWidget {
                       height: 56,
                       child: ElevatedButton(
                         onPressed: () {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text('Welcome to your dashboard!'),
-                            ),
+                          showModalBottomSheet(
+                            context: context,
+                            builder: (context) => AuthBottomSheet(),
                           );
                         },
                         style: ElevatedButton.styleFrom(
@@ -92,7 +92,7 @@ class WelcomePage extends StatelessWidget {
                           ),
                         ),
                         child: const Text(
-                          'Continue to Dashboard',
+                          'Get Started!',
                           style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w600,
@@ -101,6 +101,9 @@ class WelcomePage extends StatelessWidget {
                         ),
                       ),
                     ),
+                    const SizedBox(height: 20),
+
+                    // Get Started button
                   ],
                 ),
               ),

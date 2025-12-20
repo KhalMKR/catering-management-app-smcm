@@ -1,11 +1,18 @@
+import 'package:catering_management_app/services/auth_service.dart';
 import 'package:flutter/material.dart';
 import '../widgets/stats_widget.dart'; // We import your brick
 import '../services/notify_service.dart'; // We import your brain
 
 class HomeDashboard extends StatelessWidget {
-  final NotificationService service = NotificationService();
+  const HomeDashboard({super.key});
 
-  HomeDashboard({super.key});
+  void logout() async {
+    try {
+      await authService.value.logOut();
+    } catch (e) {
+      // Handle logout error
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -31,6 +38,12 @@ class HomeDashboard extends StatelessWidget {
                 child: CircleAvatar(radius: 6, backgroundColor: Colors.red),
               ),
             ],
+          ),
+          // Added logout button
+          IconButton(
+            icon: Icon(Icons.logout, color: Color(0xFFFFD700)),
+            onPressed: logout,
+            tooltip: 'Logout',
           ),
         ],
       ),
