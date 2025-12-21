@@ -1,13 +1,16 @@
+import 'package:catering_management_app/services/supabase_service.dart';
 import 'package:flutter/material.dart';
-// This line connects your main file to the dashboard you created
-import 'screens/home_dashboard.dart';
 import 'pages/landing_page.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'firebase_options.dart';
+import 'services/supabase_service.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  await SupabaseService.init();
+
   runApp(const AleendzApp());
 }
 

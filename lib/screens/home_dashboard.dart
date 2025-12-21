@@ -2,6 +2,7 @@ import 'package:catering_management_app/services/auth_service.dart';
 import 'package:flutter/material.dart';
 import '../widgets/stats_widget.dart'; // We import your brick
 import '../services/notify_service.dart'; // We import your brain
+import 'add_booking_screen.dart'; // Import the Add Booking screen
 
 class HomeDashboard extends StatelessWidget {
   const HomeDashboard({super.key});
@@ -96,6 +97,20 @@ class HomeDashboard extends StatelessWidget {
             ),
           ],
         ),
+      ),
+
+      floatingActionButton: FloatingActionButton(
+        onPressed: () {
+          // Navigates to the Add Booking screen
+          Navigator.push(
+            context,
+            MaterialPageRoute(builder: (context) => const AddBookingScreen()),
+          );
+        },
+        backgroundColor: const Color(
+          0xFFFF7D54,
+        ), // Matches the orange in your screenshot
+        child: const Icon(Icons.add, color: Colors.white, size: 30),
       ),
     );
   }
