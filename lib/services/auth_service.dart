@@ -1,5 +1,7 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:catering_management_app/services/supabase_service.dart';
+import '../models/user_model.dart';
 
 ValueNotifier<AuthService> authService = ValueNotifier(AuthService());
 
@@ -25,10 +27,34 @@ class AuthService {
     required String email,
     required String password,
   }) async {
-    return await _auth.createUserWithEmailAndPassword(
+    final userCredential = await _auth.createUserWithEmailAndPassword(
       email: email,
       password: password,
     );
+
+    try {
+      await SupabaseService.client.from('users').insert({
+        'user_id': userCredential.user!.uid,
+        'full_name': username,
+      }).select();
+    } catch (e) {
+      rethrow;
+    }
+    return userCredential;
+  }
+
+  // Fetch user profile from Supabase
+  Future<UserModel?> getUserProfile(String userId) async {
+    try {
+      final response = await SupabaseService.client
+          .from('users')
+          .select()
+          .eq('user_id', userId)
+          .single();
+      return UserModel.fromJson(response);
+    } catch (e) {
+      return null;
+    }
   }
 
   Future<void> logOut() async {

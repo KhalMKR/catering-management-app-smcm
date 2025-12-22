@@ -38,7 +38,11 @@ class _AuthBottomSheetState extends State<AuthBottomSheet> {
       popPage(); // Close the sheet after successful registration
     } on FirebaseAuthException catch (e) {
       setState(() {
-        errorMessage = e.message ?? 'There was an error during login.';
+        errorMessage = e.message ?? 'There was an error during registration.';
+      });
+    } catch (e) {
+      setState(() {
+        errorMessage = 'An unexpected error occurred.';
       });
     }
   }
@@ -49,12 +53,8 @@ class _AuthBottomSheetState extends State<AuthBottomSheet> {
         email: _emailController.text,
         password: _passwordController.text,
       );
-      print(
-        'Login successful, user: ${authService.value.currentUser}',
-      ); // Add this
       popPage();
     } on FirebaseAuthException catch (e) {
-      print('Login failed: $e'); // Add this for errors
       setState(() {
         errorMessage = e.message ?? 'Login failed.';
       });
@@ -85,135 +85,139 @@ class _AuthBottomSheetState extends State<AuthBottomSheet> {
       ),
       child: Form(
         key: _formKey,
-        child: Column(
-          mainAxisSize: MainAxisSize.min, // Sheet only takes required space
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const SizedBox(height: 20),
-            Center(
-              child: Text(
-                isLogin ? "Or, login with" : "Or, register with email",
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min, // Sheet only takes required space
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const SizedBox(height: 20),
+              Center(
+                child: Text(
+                  isLogin ? "Or, login with" : "Or, register with email",
+                ),
               ),
-            ),
-            const SizedBox(height: 20),
+              const SizedBox(height: 20),
 
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-              children: [
-                _socialIcon(FontAwesomeIcons.google, Colors.red),
-                _socialIcon(FontAwesomeIcons.facebook, Colors.blue),
-                _socialIcon(FontAwesomeIcons.apple, Colors.black),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                children: [
+                  _socialIcon(FontAwesomeIcons.google, Colors.red),
+                  _socialIcon(FontAwesomeIcons.facebook, Colors.blue),
+                  _socialIcon(FontAwesomeIcons.apple, Colors.black),
+                ],
+              ),
+              Text(
+                isLogin ? "Login" : "Sign up",
+                style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 20),
+
+              // Show "Username" field ONLY if NOT in login mode
+              if (!isLogin) ...[
+                TextFormField(
+                  controller: _usernameController,
+                  decoration: InputDecoration(labelText: 'Username'),
+                  validator: (value) {
+                    if (value == null || value.isEmpty) {
+                      return 'Please enter a username';
+                    }
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 15),
               ],
-            ),
-            Text(
-              isLogin ? "Login" : "Sign up",
-              style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 20),
 
-            // Show "Username" field ONLY if NOT in login mode
-            if (!isLogin) ...[
               TextFormField(
-                controller: _usernameController,
-                decoration: InputDecoration(labelText: 'Username'),
+                controller: _emailController,
+                decoration: InputDecoration(labelText: 'Email address'),
+                keyboardType: TextInputType.emailAddress,
                 validator: (value) {
                   if (value == null || value.isEmpty) {
-                    return 'Please enter a username';
+                    return 'Please enter an email';
+                  }
+                  if (!RegExp(r'^[^@]+@[^@]+\.[^@]+').hasMatch(value)) {
+                    return 'Please enter a valid email';
                   }
                   return null;
                 },
               ),
               const SizedBox(height: 15),
-            ],
+              TextFormField(
+                controller: _passwordController,
+                decoration: InputDecoration(labelText: 'Password'),
+                obscureText: true,
+                validator: (value) {
+                  if (value == null || value.isEmpty) {
+                    return 'Please enter a password';
+                  }
+                  if (value.length < 6) {
+                    return 'Password must be at least 6 characters';
+                  }
+                  return null;
+                },
+              ),
 
-            TextFormField(
-              controller: _emailController,
-              decoration: InputDecoration(labelText: 'Email address'),
-              keyboardType: TextInputType.emailAddress,
-              validator: (value) {
-                if (value == null || value.isEmpty) {
-                  return 'Please enter an email';
-                }
-                if (!RegExp(r'^[^@]+@[^@]+\.[^@]+').hasMatch(value)) {
-                  return 'Please enter a valid email';
-                }
-                return null;
-              },
-            ),
-            const SizedBox(height: 15),
-            TextFormField(
-              controller: _passwordController,
-              decoration: InputDecoration(labelText: 'Password'),
-              obscureText: true,
-              validator: (value) {
-                if (value == null || value.isEmpty) {
-                  return 'Please enter a password';
-                }
-                if (value.length < 6) {
-                  return 'Password must be at least 6 characters';
-                }
-                return null;
-              },
-            ),
+              const SizedBox(height: 10),
+              Text(errorMessage, style: TextStyle(color: Colors.red)),
+              const SizedBox(height: 10),
+              if (isLogin) ...[
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton(
+                    onPressed: () {
+                      showModalBottomSheet(
+                        context: context,
+                        builder: (context) => ResetPassSheet(),
+                      );
+                    },
+                    child: Text(
+                      'Forgot Password?',
+                      style: TextStyle(color: Colors.orange),
+                    ),
+                  ),
+                ),
+              ],
 
-            const SizedBox(height: 10),
-            Text(errorMessage, style: TextStyle(color: Colors.red)),
-            const SizedBox(height: 10),
-            if (isLogin) ...[
-              Align(
-                alignment: Alignment.centerRight,
-                child: TextButton(
+              const SizedBox(height: 15),
+
+              // Main Action Button
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
                   onPressed: () {
-                    showModalBottomSheet(
-                      context: context,
-                      builder: (context) => ResetPassSheet(),
-                    );
+                    if (_formKey.currentState!.validate()) {
+                      //login
+                      if (isLogin) {
+                        login();
+                      }
+                      //register
+                      else {
+                        register();
+                      }
+                    }
                   },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.orange,
+                  ),
+                  child: Text(isLogin ? "Login" : "Sign up"),
+                ),
+              ),
+
+              // Toggle Link
+              Center(
+                child: TextButton(
+                  onPressed: toggleForm,
                   child: Text(
-                    'Forgot Password?',
+                    isLogin
+                        ? "Haven't account? Register now"
+                        : "Already have an account? Login",
                     style: TextStyle(color: Colors.orange),
                   ),
                 ),
               ),
+              const SizedBox(height: 20),
             ],
-
-            const SizedBox(height: 15),
-
-            // Main Action Button
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                onPressed: () {
-                  if (_formKey.currentState!.validate()) {
-                    //login
-                    if (isLogin) {
-                      login();
-                    }
-                    //register
-                    else {
-                      register();
-                    }
-                  }
-                },
-                style: ElevatedButton.styleFrom(backgroundColor: Colors.orange),
-                child: Text(isLogin ? "Login" : "Sign up"),
-              ),
-            ),
-
-            // Toggle Link
-            Center(
-              child: TextButton(
-                onPressed: toggleForm,
-                child: Text(
-                  isLogin
-                      ? "Haven't account? Register now"
-                      : "Already have an account? Login",
-                  style: TextStyle(color: Colors.orange),
-                ),
-              ),
-            ),
-            const SizedBox(height: 20),
-          ],
+          ),
         ),
       ),
     );
@@ -225,7 +229,7 @@ Widget _socialIcon(IconData icon, Color iconColor) {
     color: Colors.transparent,
     child: InkWell(
       onTap: () {
-        print("Icon tapped!");
+        // Social icon tap handler
       },
       borderRadius: BorderRadius.circular(
         12,

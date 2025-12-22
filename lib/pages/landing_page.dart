@@ -1,6 +1,4 @@
-import 'package:flutter/material.dart';
-import 'welcome_page.dart';
-import 'package:catering_management_app/screens/home_dashboard.dart'; // Import the file where HomeDashboard is defined
+import 'package:flutter/material.dart'; // Import the file where HomeDashboard is defined
 import 'package:catering_management_app/pages/authlayout.dart'; // Import AuthLayout
 
 class LandingPage extends StatelessWidget {

@@ -17,11 +17,14 @@ class AuthLayout extends StatelessWidget {
         return StreamBuilder(
           stream: authService.authStateChanges,
           builder: (context, snapshot) {
+            print(
+              'Auth state: ${snapshot.connectionState}, Has data: ${snapshot.hasData}, User: ${snapshot.data}',
+            );
             Widget widget;
             if (snapshot.connectionState == ConnectionState.waiting) {
               widget = AppLoadingPage();
             } else if (snapshot.hasData) {
-              widget = const HomeDashboard();
+              return const HomeDashboard();
             } else {
               widget = pageIfNotConnected ?? const WelcomePage();
             }
