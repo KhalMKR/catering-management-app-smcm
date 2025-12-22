@@ -1,11 +1,17 @@
 import 'package:catering_management_app/services/auth_service.dart';
 import 'package:flutter/material.dart';
 import '../widgets/stats_widget.dart'; // We import your brick
-import '../services/notify_service.dart'; // We import your brain
 import 'add_booking_screen.dart'; // Import the Add Booking screen
 
-class HomeDashboard extends StatelessWidget {
+class HomeDashboard extends StatefulWidget {
   const HomeDashboard({super.key});
+
+  @override
+  State<HomeDashboard> createState() => _HomeDashboardState();
+}
+
+class _HomeDashboardState extends State<HomeDashboard> {
+  int _selectedIndex = 0;
 
   void logout() async {
     try {
@@ -17,14 +23,28 @@ class HomeDashboard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final userId = authService.value.currentUser?.uid;
+
     return Scaffold(
+      resizeToAvoidBottomInset: false,
       backgroundColor: Colors.white,
       appBar: AppBar(
         backgroundColor: Colors.black,
-        title: Text(
-          "Hi, Puan Azlin",
-          style: TextStyle(color: Color(0xFFFFD700)),
-        ),
+        title: userId != null
+            ? FutureBuilder(
+                future: authService.value.getUserProfile(userId),
+                builder: (context, snapshot) {
+                  String displayName = 'User';
+                  if (snapshot.hasData && snapshot.data != null) {
+                    displayName = snapshot.data!.fullName;
+                  }
+                  return Text(
+                    "Hi, $displayName",
+                    style: TextStyle(color: Color(0xFFFFD700)),
+                  );
+                },
+              )
+            : Text("Hi, User", style: TextStyle(color: Color(0xFFFFD700))),
         actions: [
           // This is your Notification Bell with a red dot
           Stack(
@@ -107,10 +127,35 @@ class HomeDashboard extends StatelessWidget {
             MaterialPageRoute(builder: (context) => const AddBookingScreen()),
           );
         },
-        backgroundColor: const Color(
-          0xFFFF7D54,
-        ), // Matches the orange in your screenshot
+        backgroundColor: const Color(0xFFFF7D54),
+        shape: const CircleBorder(),
         child: const Icon(Icons.add, color: Colors.white, size: 30),
+      ),
+      floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
+      bottomNavigationBar: BottomNavigationBar(
+        currentIndex: _selectedIndex,
+        onTap: (index) {
+          setState(() {
+            _selectedIndex = index;
+          });
+        },
+        type: BottomNavigationBarType.fixed,
+        backgroundColor: Colors.white,
+        selectedItemColor: const Color(0xFFFF7D54),
+        unselectedItemColor: Colors.grey,
+        items: const [
+          BottomNavigationBarItem(icon: Icon(Icons.home), label: 'Home'),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.calendar_today),
+            label: 'Bookings',
+          ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.restaurant_menu),
+            label: 'Menu',
+          ),
+          BottomNavigationBarItem(icon: Icon(Icons.people), label: 'Clients'),
+          BottomNavigationBarItem(icon: Icon(Icons.more_horiz), label: 'More'),
+        ],
       ),
     );
   }
