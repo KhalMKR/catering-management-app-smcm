@@ -1,3 +1,4 @@
+import 'package:logger/logger.dart';
 import '../models/client_model.dart';
 import '../models/booking_item_model.dart';
 import 'supabase_service.dart';
@@ -5,55 +6,114 @@ import 'supabase_service.dart';
 class DatabaseService {
   final _db = SupabaseService.client;
 
+  // Initialize the logger
+  final logger = Logger(
+    printer: PrettyPrinter(methodCount: 0, colors: true, printEmojis: true),
+  );
+
+  // Helper to get current authenticated user ID
+  String? get currentUserId => _db.auth.currentUser?.id;
+
   // --- CLIENT LOGIC ---
 
-  // Fetch all clients sorted by name for the dropdowns
+  // Fetch clients created by THIS user, sorted by name
   Future<List<Client>> getClients() async {
-    final response = await _db.from('clients').select().order('name');
-    return (response as List).map((json) => Client.fromJson(json)).toList();
+    try {
+      if (currentUserId == null) throw Exception("User not authenticated");
+
+      final response = await _db
+          .from('clients')
+          .select()
+          .eq('created_by_uid', currentUserId!) // Security filter
+          .order('name');
+
+      logger.i("Fetched ${response.length} clients for user $currentUserId");
+      return (response as List).map((json) => Client.fromJson(json)).toList();
+    } catch (e) {
+      logger.e("Error fetching clients", error: e);
+      return [];
+    }
   }
+
+  // --- BOOKING LOGIC ---
 
   // Returns true if Puan Azlin has space (less than 2 bookings)
   Future<bool> checkDateAvailability(String date) async {
-    final response = await _db
-        .from('bookings')
-        .select('id')
-        .eq('event_date', date);
+    try {
+      final response = await _db
+          .from('bookings')
+          .select('id')
+          .eq('event_date', date);
 
-    return response.length < 2;
+      return response.length < 2;
+    } catch (e) {
+      logger.e("Error checking availability for $date", error: e);
+      return false;
+    }
   }
 
   Future<void> createFullBooking({
     required Map<String, dynamic> bookingData,
     required List<Map<String, dynamic>> items,
   }) async {
-    // 1. Insert the main booking record
-    final bookingResponse = await _db
-        .from('bookings')
-        .insert(bookingData)
-        .select()
-        .single();
+    try {
+      if (currentUserId == null)
+        throw Exception("Session expired. Please log in again.");
 
-    final String newBookingId = bookingResponse['id'];
+      // 1. Automatically attach the owner ID
+      final Map<String, dynamic> finalBookingData = {
+        ...bookingData,
+        'created_by_uid': currentUserId,
+      };
 
-    // 2. Prepare the items with the new booking ID
-    final itemsToInsert = items.map((item) {
-      return {...item, 'booking_id': newBookingId};
-    }).toList();
+      logger.d(
+        "Starting transaction: Inserting booking for user $currentUserId",
+      );
 
-    // 3. Bulk insert the food items and allergies
-    await _db.from('booking_items').insert(itemsToInsert);
+      // 2. Insert the main booking record
+      final bookingResponse = await _db
+          .from('bookings')
+          .insert(finalBookingData)
+          .select()
+          .single();
+
+      final String newBookingId = bookingResponse['id'];
+
+      // 3. Prepare the items with the new booking ID
+      final itemsToInsert = items.map((item) {
+        return {...item, 'booking_id': newBookingId};
+      }).toList();
+
+      // 4. Bulk insert the food items and allergies
+      await _db.from('booking_items').insert(itemsToInsert);
+
+      logger.i(
+        "Transaction complete: Booking $newBookingId created with ${items.length} items.",
+      );
+    } catch (e, stackTrace) {
+      logger.e(
+        "CRITICAL: Failed to create full booking",
+        error: e,
+        stackTrace: stackTrace,
+      );
+      rethrow;
+    }
   }
 
-  // Get all food items and allergies for a specific booking
+  // Get all food items for a specific booking
   Future<List<BookingItem>> getBookingDetails(String bookingId) async {
-    final response = await _db
-        .from('booking_items')
-        .select()
-        .eq('booking_id', bookingId);
+    try {
+      final response = await _db
+          .from('booking_items')
+          .select()
+          .eq('booking_id', bookingId);
 
-    return (response as List)
-        .map((json) => BookingItem.fromJson(json))
-        .toList();
+      return (response as List)
+          .map((json) => BookingItem.fromJson(json))
+          .toList();
+    } catch (e) {
+      logger.e("Error fetching booking details for $bookingId", error: e);
+      return [];
+    }
   }
 }
