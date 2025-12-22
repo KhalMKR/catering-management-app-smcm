@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'firebase_options.dart';
 import 'theme/app_theme.dart';
-import 'widgets/navigation_bar.dart';
+import 'pages/authlayout.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -23,7 +23,7 @@ class CateringApp extends StatelessWidget {
       title: 'Aleendz Catering',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
-      home: const MainNavigationBar(), // Now the app starts with your Nav Bar
+      home: const AuthLayout(), // Check auth state first
     );
   }
 }

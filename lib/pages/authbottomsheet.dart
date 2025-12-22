@@ -35,7 +35,12 @@ class _AuthBottomSheetState extends State<AuthBottomSheet> {
         email: _emailController.text,
         password: _passwordController.text,
       );
-      popPage(); // Close the sheet after successful registration
+      // Auto-login after successful registration
+      await authService.value.loginUser(
+        email: _emailController.text,
+        password: _passwordController.text,
+      );
+      popPage(); // Close the sheet after successful login
     } on FirebaseAuthException catch (e) {
       setState(() {
         errorMessage = e.message ?? 'There was an error during registration.';

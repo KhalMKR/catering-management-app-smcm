@@ -3,21 +3,16 @@ import 'package:flutter/material.dart';
 import '../widgets/stats_widget.dart'; // We import your brick
 import 'add_booking_screen.dart'; // Import the Add Booking screen
 
-class HomeDashboard extends StatefulWidget {
+class HomeDashboard extends StatelessWidget {
   const HomeDashboard({super.key});
 
-  @override
-  State<HomeDashboard> createState() => _HomeDashboardState();
-}
-
-class _HomeDashboardState extends State<HomeDashboard> {
-  int _selectedIndex = 0;
-
-  void logout() async {
+  Future<void> _logout(BuildContext context) async {
     try {
       await authService.value.logOut();
     } catch (e) {
-      // Handle logout error
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Logout failed')));
     }
   }
 
@@ -40,17 +35,19 @@ class _HomeDashboardState extends State<HomeDashboard> {
                   }
                   return Text(
                     "Hi, $displayName",
-                    style: TextStyle(color: Color(0xFFFFD700)),
+                    style: const TextStyle(color: Color(0xFFFFD700)),
                   );
                 },
               )
-            : Text("Hi, User", style: TextStyle(color: Color(0xFFFFD700))),
+            : const Text(
+                "Hi, User",
+                style: TextStyle(color: Color(0xFFFFD700)),
+              ),
         actions: [
-          // This is your Notification Bell with a red dot
           Stack(
             children: [
               IconButton(
-                icon: Icon(Icons.notifications, color: Color(0xFFFFD700)),
+                icon: const Icon(Icons.notifications, color: Color(0xFFFFD700)),
                 onPressed: () {},
               ),
               Positioned(
@@ -60,10 +57,9 @@ class _HomeDashboardState extends State<HomeDashboard> {
               ),
             ],
           ),
-          // Added logout button
           IconButton(
-            icon: Icon(Icons.logout, color: Color(0xFFFFD700)),
-            onPressed: logout,
+            icon: const Icon(Icons.logout, color: Color(0xFFFFD700)),
+            onPressed: () => _logout(context),
             tooltip: 'Logout',
           ),
         ],
@@ -132,31 +128,6 @@ class _HomeDashboardState extends State<HomeDashboard> {
         child: const Icon(Icons.add, color: Colors.white, size: 30),
       ),
       floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
-      bottomNavigationBar: BottomNavigationBar(
-        currentIndex: _selectedIndex,
-        onTap: (index) {
-          setState(() {
-            _selectedIndex = index;
-          });
-        },
-        type: BottomNavigationBarType.fixed,
-        backgroundColor: Colors.white,
-        selectedItemColor: const Color(0xFFFF7D54),
-        unselectedItemColor: Colors.grey,
-        items: const [
-          BottomNavigationBarItem(icon: Icon(Icons.home), label: 'Home'),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.calendar_today),
-            label: 'Bookings',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.restaurant_menu),
-            label: 'Menu',
-          ),
-          BottomNavigationBarItem(icon: Icon(Icons.people), label: 'Clients'),
-          BottomNavigationBarItem(icon: Icon(Icons.more_horiz), label: 'More'),
-        ],
-      ),
     );
   }
 }

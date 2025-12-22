@@ -41,21 +41,58 @@ class _ClientListState extends State<ClientList> {
 
   void _initializeClientData() {
     final List<Client> dummyClients = [
-      Client(id: '1', name: 'Amanda Richardson', phoneNo: '+60123456789', isVip: true),
-      Client(id: '2', name: 'Alex Thompson', phoneNo: '+60198765432', isVip: false),
-      Client(id: '3', name: 'Anthony Martinez', phoneNo: '+60111223344', isVip: true),
-      Client(id: '4', name: 'Barbara Wilson', phoneNo: '+60155667788', isVip: false),
+      Client(
+        id: '1',
+        name: 'Amanda Richardson',
+        phoneNo: '+60123456789',
+        isVip: true,
+      ),
+      Client(
+        id: '2',
+        name: 'Alex Thompson',
+        phoneNo: '+60198765432',
+        isVip: false,
+      ),
+      Client(
+        id: '3',
+        name: 'Anthony Martinez',
+        phoneNo: '+60111223344',
+        isVip: true,
+      ),
+      Client(
+        id: '4',
+        name: 'Barbara Wilson',
+        phoneNo: '+60155667788',
+        isVip: false,
+      ),
     ];
     final List<Map<String, dynamic>> extraData = [
-      {'event': 'Corporate Events', 'orders': 12, 'date': 'Dec 15', 'isActive': true},
+      {
+        'event': 'Corporate Events',
+        'orders': 12,
+        'date': 'Dec 15',
+        'isActive': true,
+      },
       {'event': 'Weddings', 'orders': 3, 'date': 'Nov 28', 'isActive': false},
-      {'event': 'Birthday Parties', 'orders': 8, 'date': 'Dec 30', 'isActive': true},
-      {'event': 'Family Gatherings', 'orders': 5, 'date': 'Oct 10', 'isActive': false},
+      {
+        'event': 'Birthday Parties',
+        'orders': 8,
+        'date': 'Dec 30',
+        'isActive': true,
+      },
+      {
+        'event': 'Family Gatherings',
+        'orders': 5,
+        'date': 'Oct 10',
+        'isActive': false,
+      },
     ];
 
     // Combine the two lists into one
     for (int i = 0; i < dummyClients.length; i++) {
-      _fullClientList.add(ClientData(client: dummyClients[i], extraData: extraData[i]));
+      _fullClientList.add(
+        ClientData(client: dummyClients[i], extraData: extraData[i]),
+      );
     }
 
     // Initially, the filtered list is the full list
@@ -109,7 +146,10 @@ class _ClientListState extends State<ClientList> {
         backgroundColor: Colors.black,
         foregroundColor: Colors.white,
         actions: [
-          IconButton(icon: const Icon(Icons.add, color: AppTheme.primaryGold), onPressed: () {}),
+          IconButton(
+            icon: const Icon(Icons.add, color: AppTheme.primaryGold),
+            onPressed: () {},
+          ),
         ],
       ),
       backgroundColor: Colors.black,
@@ -123,11 +163,18 @@ class _ClientListState extends State<ClientList> {
                 ? _buildEmptyState()
                 : ListView.separated(
                     itemCount: _filteredClients.length,
-                    separatorBuilder: (context, index) =>
-                        Divider(color: Colors.grey.shade800, height: 1, indent: 80, endIndent: 16),
+                    separatorBuilder: (context, index) => Divider(
+                      color: Colors.grey.shade800,
+                      height: 1,
+                      indent: 80,
+                      endIndent: 16,
+                    ),
                     itemBuilder: (context, index) {
                       final clientData = _filteredClients[index];
-                      return _buildNewClientListItem(clientData.client, clientData.extraData);
+                      return _buildNewClientListItem(
+                        clientData.client,
+                        clientData.extraData,
+                      );
                     },
                   ),
           ),
@@ -157,7 +204,10 @@ class _ClientListState extends State<ClientList> {
           prefixIcon: const Icon(Icons.search, color: Colors.white54),
           filled: true,
           fillColor: AppTheme.cardGrey,
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide.none),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(8),
+            borderSide: BorderSide.none,
+          ),
         ),
       ),
     );
@@ -173,8 +223,12 @@ class _ClientListState extends State<ClientList> {
           final bool isSelected = _selectedFilter == label;
           return ActionChip(
             label: Text(label),
-            labelStyle: TextStyle(color: isSelected ? Colors.black : Colors.white),
-            backgroundColor: isSelected ? AppTheme.primaryGold : AppTheme.cardGrey,
+            labelStyle: TextStyle(
+              color: isSelected ? Colors.black : Colors.white,
+            ),
+            backgroundColor: isSelected
+                ? AppTheme.primaryGold
+                : AppTheme.cardGrey,
             onPressed: () => _updateFilter(label),
           );
         }).toList(),
@@ -201,13 +255,30 @@ class _ClientListState extends State<ClientList> {
     return Expanded(
       child: Container(
         padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(8)),
+        decoration: BoxDecoration(
+          color: color,
+          borderRadius: BorderRadius.circular(8),
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(value, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: Colors.white)),
+            Text(
+              value,
+              style: const TextStyle(
+                fontSize: 22,
+                fontWeight: FontWeight.bold,
+                color: Colors.white,
+              ),
+            ),
             const SizedBox(height: 4),
-            Text(title.toUpperCase(), style: const TextStyle(fontSize: 10, color: Colors.white, letterSpacing: 0.5)),
+            Text(
+              title.toUpperCase(),
+              style: const TextStyle(
+                fontSize: 10,
+                color: Colors.white,
+                letterSpacing: 0.5,
+              ),
+            ),
           ],
         ),
       ),
@@ -223,7 +294,13 @@ class _ClientListState extends State<ClientList> {
           children: [
             CircleAvatar(
               backgroundColor: AppTheme.primaryGold.withOpacity(0.8),
-              child: Text(client.name[0], style: const TextStyle(color: Colors.black, fontWeight: FontWeight.bold)),
+              child: Text(
+                client.name[0],
+                style: const TextStyle(
+                  color: Colors.black,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
               radius: 25,
             ),
             const SizedBox(width: 16),
@@ -233,31 +310,66 @@ class _ClientListState extends State<ClientList> {
                 children: [
                   Row(
                     children: [
-                      Text(client.name, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16)),
+                      Text(
+                        client.name,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 16,
+                        ),
+                      ),
                       if (client.isVip) ...[
                         const SizedBox(width: 8),
-                        const Icon(Icons.star, color: AppTheme.primaryGold, size: 18),
-                      ]
+                        const Icon(
+                          Icons.star,
+                          color: AppTheme.primaryGold,
+                          size: 18,
+                        ),
+                      ],
                     ],
                   ),
                   const SizedBox(height: 4),
-                  Text('${data['event']} • ${data['orders']} orders', style: const TextStyle(color: Colors.white70, fontSize: 13)),
+                  Text(
+                    '${data['event']} • ${data['orders']} orders',
+                    style: const TextStyle(color: Colors.white70, fontSize: 13),
+                  ),
                   const SizedBox(height: 6),
                   Row(
                     children: [
-                      const Icon(Icons.calendar_today, color: Colors.white54, size: 12),
+                      const Icon(
+                        Icons.calendar_today,
+                        color: Colors.white54,
+                        size: 12,
+                      ),
                       const SizedBox(width: 4),
-                      Text(data['date'], style: const TextStyle(color: Colors.white54, fontSize: 12)),
+                      Text(
+                        data['date'],
+                        style: const TextStyle(
+                          color: Colors.white54,
+                          fontSize: 12,
+                        ),
+                      ),
                       const SizedBox(width: 12),
                       if (data['isActive'])
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 3,
+                          ),
                           decoration: BoxDecoration(
                             color: Colors.green.withOpacity(0.25),
                             borderRadius: BorderRadius.circular(10),
                           ),
-                          child: const Text('ACTIVE', style: TextStyle(color: Colors.green, fontSize: 10, fontWeight: FontWeight.bold, letterSpacing: 0.5)),
-                        )
+                          child: const Text(
+                            'ACTIVE',
+                            style: TextStyle(
+                              color: Colors.green,
+                              fontSize: 10,
+                              fontWeight: FontWeight.bold,
+                              letterSpacing: 0.5,
+                            ),
+                          ),
+                        ),
                     ],
                   ),
                 ],
@@ -286,15 +398,27 @@ class _ClientListState extends State<ClientList> {
       builder: (BuildContext context) {
         return AlertDialog(
           backgroundColor: AppTheme.cardGrey,
-          title: Text('Contact ${client.name}', style: const TextStyle(color: Colors.white)),
-          content: Text('Send a message to ${client.phoneNo} on WhatsApp?', style: const TextStyle(color: Colors.white70)),
+          title: Text(
+            'Contact ${client.name}',
+            style: const TextStyle(color: Colors.white),
+          ),
+          content: Text(
+            'Send a message to ${client.phoneNo} on WhatsApp?',
+            style: const TextStyle(color: Colors.white70),
+          ),
           actions: <Widget>[
             TextButton(
-              child: const Text('Cancel', style: TextStyle(color: Colors.white54)),
+              child: const Text(
+                'Cancel',
+                style: TextStyle(color: Colors.white54),
+              ),
               onPressed: () => Navigator.of(context).pop(),
             ),
             TextButton(
-              child: const Text('Open WhatsApp', style: TextStyle(color: AppTheme.primaryGold)),
+              child: const Text(
+                'Open WhatsApp',
+                style: TextStyle(color: AppTheme.primaryGold),
+              ),
               onPressed: () async {
                 Navigator.of(context).pop();
                 try {
@@ -304,7 +428,9 @@ class _ClientListState extends State<ClientList> {
                   ScaffoldMessenger.of(context).showSnackBar(
                     const SnackBar(
                       backgroundColor: Colors.redAccent,
-                      content: Text('Could not open WhatsApp. Is it installed?'),
+                      content: Text(
+                        'Could not open WhatsApp. Is it installed?',
+                      ),
                     ),
                   );
                 }
