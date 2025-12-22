@@ -5,7 +5,7 @@ class Client {
   final String? email;
   final String? address;
   final bool isVip;
-  final String? allergents; // Matches your 'text' column
+  final String? allergens; // Renamed from 'allergents'
   final Map<String, dynamic>? preferences; // Matches your 'jsonb' column
 
   Client({
@@ -15,7 +15,7 @@ class Client {
     this.email,
     this.address,
     required this.isVip,
-    this.allergents,
+    this.allergens,
     this.preferences,
   });
 
@@ -27,7 +27,7 @@ class Client {
       email: json['email'],
       address: json['address'],
       isVip: json['is_vip'] ?? false,
-      allergents: json['allergents'],
+      allergens: json['allergents'], // Reads from the 'allergents' column
       preferences: json['preferences'],
     );
   }

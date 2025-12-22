@@ -1,8 +1,9 @@
 import 'package:catering_management_app/services/supabase_service.dart';
 import 'package:flutter/material.dart';
-import 'pages/authlayout.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'firebase_options.dart';
+import 'theme/app_theme.dart';
+import 'widgets/navigation_bar.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -10,19 +11,19 @@ void main() async {
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   await SupabaseService.init();
 
-  runApp(const AleendzApp());
+  runApp(const CateringApp());
 }
 
-class AleendzApp extends StatelessWidget {
-  const AleendzApp({super.key});
+class CateringApp extends StatelessWidget {
+  const CateringApp({super.key});
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+      title: 'Aleendz Catering',
       debugShowCheckedModeBanner: false,
-      title: 'Catering App',
-      // Change this from LandingPage() to AuthLayout()
-      home: const AuthLayout(),
+      theme: AppTheme.lightTheme,
+      home: const MainNavigationBar(), // Now the app starts with your Nav Bar
     );
   }
 }
