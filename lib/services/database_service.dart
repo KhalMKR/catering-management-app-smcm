@@ -1,5 +1,4 @@
 import '../models/client_model.dart';
-import '../models/booking_model.dart';
 import '../models/booking_item_model.dart';
 import 'supabase_service.dart';
 
