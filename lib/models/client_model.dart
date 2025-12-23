@@ -12,6 +12,7 @@ class Client {
   final String? email;
   final String? address; //
   final bool isVip; // Matches 'is_vip'
+  final String? allergens; // New optional field
   final String? createdByUid; // Matches 'created_by_uid'
 
   Client({
@@ -21,6 +22,7 @@ class Client {
     this.email,
     this.address,
     this.isVip = false,
+    this.allergens,
     this.createdByUid,
   });
 
@@ -33,6 +35,7 @@ class Client {
         email: json['email'],
         address: json['address'], //
         isVip: json['is_vip'] ?? false, //
+        allergens: json['allergens'], // Reads from the DB
         createdByUid: json['created_by_uid'], //
       );
     } catch (e, stackTrace) {
@@ -49,6 +52,7 @@ class Client {
       'email': email,
       'address': address, //
       'is_vip': isVip, //
+      'allergens': allergens, // Writes to the DB
       'created_by_uid': createdByUid, //
     };
   }
