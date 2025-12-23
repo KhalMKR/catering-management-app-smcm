@@ -2,6 +2,7 @@ import 'package:catering_management_app/services/auth_service.dart';
 import 'package:flutter/material.dart';
 import '../widgets/stats_card.dart';
 import '../services/notify_service.dart';
+import '../services/supabase_service.dart';
 import 'add_booking_screen.dart';
 
 /// Main dashboard screen.
@@ -284,44 +285,85 @@ class _HomeDashboardState extends State<HomeDashboard> {
             ),
 
             const SizedBox(height: 20),
-            const Text(
-              "Today's Schedule",
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
-            ),
-            const SizedBox(height: 8),
-
-            // Timeline-like schedule list (driven by DB)
-            Expanded(
-              child: _loading
-                  ? const Center(child: CircularProgressIndicator())
-                  : _todaySchedule.isEmpty
-                  ? const Center(child: Text('No events scheduled for today'))
-                  : ListView.separated(
-                      itemCount: _todaySchedule.length,
-                      separatorBuilder: (context, index) =>
-                          const SizedBox(height: 8),
-                      itemBuilder: (context, index) {
-                        final b = _todaySchedule[index];
-                        final title =
-                            b['title'] ??
-                            b['name'] ??
-                            b['event_name'] ??
-                            'Event';
-                        final statusRaw =
-                            (b['status'] ?? b['invoice_status'] ?? 'Scheduled')
-                                .toString();
-                        final status =
-                            statusRaw[0].toUpperCase() + statusRaw.substring(1);
-                        final time = _formatTimeFromBooking(b);
-                        final statusColor = _colorForStatus(statusRaw);
-                        return _buildScheduleTile(
-                          title,
-                          time,
-                          status,
-                          statusColor,
-                        );
-                      },
+            // Persistent schedule card: always visible, shows list or "No events today"
+            Card(
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12.0),
+              ),
+              elevation: 2,
+              child: Padding(
+                padding: const EdgeInsets.all(12.0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              "Today's Schedule",
+                              style: TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              _loading
+                                  ? ''
+                                  : (_todaySchedule.isEmpty
+                                        ? 'No events today'
+                                        : '${_todaySchedule.length} events scheduled'),
+                              style: TextStyle(color: Colors.grey.shade600),
+                            ),
+                          ],
+                        ),
+                      ],
                     ),
+                    const SizedBox(height: 12),
+                    // Content area with fixed min height so card remains visible
+                    SizedBox(
+                      height: 320,
+                      child: _loading
+                          ? const Center(child: CircularProgressIndicator())
+                          : _todaySchedule.isEmpty
+                          ? const Center(child: Text('No events today'))
+                          : ListView.separated(
+                              itemCount: _todaySchedule.length,
+                              separatorBuilder: (context, index) =>
+                                  const SizedBox(height: 8),
+                              itemBuilder: (context, index) {
+                                final b = _todaySchedule[index];
+                                final title =
+                                    b['title'] ??
+                                    b['name'] ??
+                                    b['event_name'] ??
+                                    'Event';
+                                final statusRaw =
+                                    (b['status'] ??
+                                            b['invoice_status'] ??
+                                            'Scheduled')
+                                        .toString();
+                                final status = statusRaw.isNotEmpty
+                                    ? statusRaw[0].toUpperCase() +
+                                          statusRaw.substring(1)
+                                    : 'Scheduled';
+                                final time = _formatTimeFromBooking(b);
+                                final statusColor = _colorForStatus(statusRaw);
+                                return _buildScheduleTile(
+                                  title,
+                                  time,
+                                  status,
+                                  statusColor,
+                                );
+                              },
+                            ),
+                    ),
+                  ],
+                ),
+              ),
             ),
           ],
         ),
