@@ -1,13 +1,17 @@
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
+import '../services/database_service.dart';
+import '../models/booking_model.dart';
+import '../models/client_model.dart';
 
-// Dummy model for the documents
+// We reuse the DocumentItem model for UI display
 class DocumentItem {
   final String id;
   final String entityName;
   final double amount;
   final String date;
   final String status;
+  final bool isReceipt; // To categorize
 
   DocumentItem({
     required this.id,
@@ -15,6 +19,7 @@ class DocumentItem {
     required this.amount,
     required this.date,
     required this.status,
+    required this.isReceipt,
   });
 }
 
@@ -26,20 +31,70 @@ class DocumentsScreen extends StatefulWidget {
 }
 
 class _DocumentsScreenState extends State<DocumentsScreen> {
-  int _selectedTab = 0; // 0 = Invoices, 1 = Receipts
-  
-  // Dummy Data for Invoices
-  final List<DocumentItem> _invoices = [
-    DocumentItem(id: "INV-2024-001", entityName: "Acme Corporation", amount: 12450.00, date: "Dec 15, 2024", status: "Unpaid"),
-    DocumentItem(id: "INV-2024-002", entityName: "TechStart Inc.", amount: 8920.00, date: "Dec 14, 2024", status: "Paid"),
-    DocumentItem(id: "INV-2024-003", entityName: "Global Ventures", amount: 24780.00, date: "Dec 12, 2024", status: "Overdue"),
-  ];
+  // 0 = Invoices, 1 = Receipts
+  int _selectedTab = 0; 
+  bool _isLoading = true;
+  List<DocumentItem> _allDocuments = [];
+  final DatabaseService _databaseService = DatabaseService();
 
-  // Dummy Data for Receipts
-  final List<DocumentItem> _receipts = [
-    DocumentItem(id: "REC-2024-88A", entityName: "Walk-in Client", amount: 150.00, date: "Dec 20, 2024", status: "Issued"),
-    DocumentItem(id: "REC-2024-89B", entityName: "Event Deposit", amount: 500.00, date: "Dec 18, 2024", status: "Issued"),
-  ];
+  @override
+  void initState() {
+    super.initState();
+    _fetchData();
+  }
+
+  Future<void> _fetchData() async {
+    setState(() => _isLoading = true);
+    try {
+      // 1. Fetch Clients and Bookings in parallel
+      final futures = await Future.wait([
+        _databaseService.getClients(),
+        _databaseService.getBookings(),
+      ]);
+
+      final clients = futures[0] as List<Client>;
+      final bookings = futures[1] as List<Booking>;
+
+      // 2. Create a map for quick Client Name lookup (ID -> Name)
+      final Map<String, String> clientNames = {
+        for (var c in clients) c.id: c.name
+      };
+
+      // 3. Convert Bookings to DocumentItems
+      final List<DocumentItem> mappedDocs = bookings.map((booking) {
+        // Look up client name, fallback to "Unknown" if deleted/missing
+        final clientName = clientNames[booking.clientId] ?? "Unknown Client";
+        
+        // Determine if this qualifies as a Receipt (Paid/Completed)
+        // Adjust logic based on your preferred Status strings
+        final isPaid = booking.status.toLowerCase() == 'completed' || 
+                       booking.status.toLowerCase() == 'paid';
+
+        return DocumentItem(
+          id: booking.id?.substring(0, 8).toUpperCase() ?? "Unknown", // Short ID
+          entityName: clientName,
+          amount: booking.totalPrice,
+          date: booking.eventDate,
+          status: booking.status,
+          isReceipt: isPaid, 
+        );
+      }).toList();
+
+      if (mounted) {
+        setState(() {
+          _allDocuments = mappedDocs;
+          _isLoading = false;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text("Error loading data: $e"), backgroundColor: Colors.red),
+        );
+        setState(() => _isLoading = false);
+      }
+    }
+  }
 
   void _showPdfExportDialog(BuildContext context, DocumentItem item) {
     showDialog(
@@ -53,7 +108,13 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
             const Icon(Icons.picture_as_pdf, size: 50, color: Colors.redAccent),
             const SizedBox(height: 16),
             Text(
-              "Generate PDF for ${item.id}?",
+              "Generate ${_selectedTab == 0 ? 'Invoice' : 'Receipt'}?",
+              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              "Ref: ${item.id}\nClient: ${item.entityName}",
+              textAlign: TextAlign.center,
               style: const TextStyle(color: Colors.white70),
             ),
           ],
@@ -68,7 +129,7 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
               Navigator.of(ctx).pop();
               ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(
-                  content: Text("PDF exported successfully!"),
+                  content: Text("PDF exported successfully! (Simulated)"),
                   backgroundColor: Colors.green,
                 ),
               );
@@ -81,43 +142,44 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
   }
 
   Color _getStatusColor(String status) {
-    switch (status) {
-      case 'Paid':
-      case 'Issued':
-        return Colors.green.withOpacity(0.2);
-      case 'Unpaid':
-        return Colors.orange.withOpacity(0.2);
-      case 'Overdue':
-        return Colors.red.withOpacity(0.2);
-      default:
-        return Colors.grey.withOpacity(0.2);
-    }
+    final s = status.toLowerCase();
+    if (s == 'paid' || s == 'completed') return Colors.green.withOpacity(0.2);
+    if (s == 'pending') return Colors.orange.withOpacity(0.2);
+    if (s == 'cancelled') return Colors.red.withOpacity(0.2);
+    return Colors.grey.withOpacity(0.2);
   }
 
   Color _getStatusTextColor(String status) {
-    switch (status) {
-      case 'Paid':
-      case 'Issued':
-        return Colors.green;
-      case 'Unpaid':
-        return Colors.orange;
-      case 'Overdue':
-        return Colors.red;
-      default:
-        return Colors.grey;
-    }
+    final s = status.toLowerCase();
+    if (s == 'paid' || s == 'completed') return Colors.green;
+    if (s == 'pending') return Colors.orange;
+    if (s == 'cancelled') return Colors.red;
+    return Colors.grey;
   }
 
   @override
   Widget build(BuildContext context) {
-    final List<DocumentItem> currentList = _selectedTab == 0 ? _invoices : _receipts;
+    // FILTER LOGIC:
+    // Tab 0 (Invoices) = Show ALL bookings (Every booking needs an invoice)
+    // Tab 1 (Receipts) = Show ONLY Paid/Completed bookings
+    final List<DocumentItem> currentList = _selectedTab == 0 
+        ? _allDocuments 
+        : _allDocuments.where((doc) => doc.isReceipt).toList();
 
     return Scaffold(
       appBar: AppBar(
         title: const Text("Documents"),
         centerTitle: false,
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.refresh),
+            onPressed: _fetchData, // Allow manual refresh
+          )
+        ],
       ),
-      body: Column(
+      body: _isLoading 
+        ? const Center(child: CircularProgressIndicator(color: AppTheme.primaryGold))
+        : Column(
         children: [
           // 1. Tab Selection Row
           Container(
@@ -155,7 +217,9 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
 
           // 3. Document List
           Expanded(
-            child: ListView.builder(
+            child: currentList.isEmpty 
+            ? _buildEmptyState()
+            : ListView.builder(
               itemCount: currentList.length,
               padding: const EdgeInsets.symmetric(horizontal: 16),
               itemBuilder: (context, index) {
@@ -176,8 +240,9 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
+                            // Display shortened Booking ID as Invoice/Receipt ID
                             Text(
-                              item.id,
+                              "${_selectedTab == 0 ? 'INV' : 'REC'}-${item.id}",
                               style: const TextStyle(
                                 color: Colors.white,
                                 fontWeight: FontWeight.bold,
@@ -233,6 +298,22 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
                 );
               },
             ),
+          ),
+        ],
+      ),
+    );
+  }
+  
+  Widget _buildEmptyState() {
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          const Icon(Icons.folder_off, size: 50, color: Colors.white24),
+          const SizedBox(height: 16),
+          Text(
+            _selectedTab == 0 ? "No invoices found" : "No receipts found",
+            style: const TextStyle(color: Colors.white54),
           ),
         ],
       ),

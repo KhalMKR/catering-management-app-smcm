@@ -2,6 +2,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:logger/logger.dart';
 import '../models/client_model.dart';
 import '../models/booking_item_model.dart';
+import '../models/booking_model.dart'; // Added this import
 import 'supabase_service.dart';
 
 class DatabaseService {
@@ -116,6 +117,23 @@ class DatabaseService {
   }
 
   // --- BOOKING LOGIC ---
+  Future<List<Booking>> getBookings() async {
+    try {
+      if (currentUserId == null) throw Exception("User not authenticated");
+
+      final response = await _db
+          .from('bookings')
+          .select()
+          .eq('created_by_uid', currentUserId!)
+          .order('event_date', ascending: false); // Most recent first
+
+      logger.i("Fetched ${response.length} bookings");
+      return (response as List).map((json) => Booking.fromJson(json)).toList();
+    } catch (e) {
+      logger.e("Error fetching bookings", error: e);
+      return [];
+    }
+  }
 
   // Returns true if Puan Azlin has space (less than 2 bookings)
   Future<bool> checkDateAvailability(String date) async {
