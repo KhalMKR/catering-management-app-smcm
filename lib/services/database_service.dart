@@ -1,3 +1,4 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:logger/logger.dart';
 import '../models/client_model.dart';
 import '../models/booking_item_model.dart';
@@ -5,14 +6,15 @@ import 'supabase_service.dart';
 
 class DatabaseService {
   final _db = SupabaseService.client;
+  final _auth = FirebaseAuth.instance;
 
   // Initialize the logger
   final logger = Logger(
     printer: PrettyPrinter(methodCount: 0, colors: true, printEmojis: true),
   );
 
-  // Helper to get current authenticated user ID
-  String? get currentUserId => _db.auth.currentUser?.id;
+  // Helper to get current authenticated user ID from Firebase
+  String? get currentUserId => _auth.currentUser?.uid;
 
   // --- CLIENT LOGIC ---
 
@@ -32,6 +34,84 @@ class DatabaseService {
     } catch (e) {
       logger.e("Error fetching clients", error: e);
       return [];
+    }
+  }
+
+  // Create a new client
+  Future<Client> createClient({
+    required String name,
+    required String phoneNo,
+    String? email,
+    String? address,
+    bool isVip = false,
+    String? allergens,
+    List<String> preferences = const [],
+  }) async {
+    try {
+      if (currentUserId == null) throw Exception("User not authenticated");
+
+      final clientData = {
+        'name': name,
+        'phone_no': phoneNo,
+        'email': email,
+        'address': address,
+        'is_vip': isVip,
+        'allergens': allergens,
+        'preferences': preferences,
+        'created_by_uid': currentUserId,
+      };
+
+      final response = await _db
+          .from('clients')
+          .insert(clientData)
+          .select()
+          .single();
+
+      logger.i("Created client: $name");
+      return Client.fromJson(response);
+    } catch (e) {
+      logger.e("Error creating client", error: e);
+      rethrow;
+    }
+  }
+
+  // Update an existing client
+  Future<Client> updateClient({
+    required String id,
+    required String name,
+    required String phoneNo,
+    String? email,
+    String? address,
+    bool isVip = false,
+    String? allergens,
+    List<String> preferences = const [],
+  }) async {
+    try {
+      if (currentUserId == null) throw Exception("User not authenticated");
+
+      final clientData = {
+        'name': name,
+        'phone_no': phoneNo,
+        'email': email,
+        'address': address,
+        'is_vip': isVip,
+        'allergens': allergens,
+        'preferences': preferences,
+      };
+
+      final response = await _db
+          .from('clients')
+          .update(clientData)
+          .eq('id', id)
+          .eq('created_by_uid', currentUserId!) // Security check
+          .select()
+          .single();
+
+      logger.i("Updated client: $name");
+      return Client.fromJson(response);
+    } catch (e) {
+      logger.e("Error updating client", error: e);
+      rethrow;
     }
   }
 
