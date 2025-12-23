@@ -21,8 +21,6 @@ class _AddEditClientPageState extends State<AddEditClientPage> {
   late String _address;
   late bool _isVip;
   String? _allergens;
-  List<String> _preferences = [];
-  final TextEditingController _preferenceController = TextEditingController();
   bool _isLoading = false;
   final _databaseService = DatabaseService();
 
@@ -37,13 +35,6 @@ class _AddEditClientPageState extends State<AddEditClientPage> {
     _address = widget.client?.address ?? '';
     _isVip = widget.client?.isVip ?? false;
     _allergens = widget.client?.allergens;
-    _preferences = widget.client?.preferences ?? [];
-  }
-
-  @override
-  void dispose() {
-    _preferenceController.dispose();
-    super.dispose();
   }
 
   void _saveForm() async {
@@ -82,7 +73,6 @@ class _AddEditClientPageState extends State<AddEditClientPage> {
           address: _address.isEmpty ? null : _address,
           isVip: _isVip,
           allergens: _allergens,
-          preferences: _preferences,
         );
       } else {
         // Update existing client
@@ -94,7 +84,6 @@ class _AddEditClientPageState extends State<AddEditClientPage> {
           address: _address.isEmpty ? null : _address,
           isVip: _isVip,
           allergens: _allergens,
-          preferences: _preferences,
         );
       }
 
@@ -211,19 +200,6 @@ class _AddEditClientPageState extends State<AddEditClientPage> {
                         borderRadius: BorderRadius.circular(8),
                       ),
                     ),
-                    const SizedBox(height: 24),
-                    const Text(
-                      'Preferences',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    _buildPreferencesInput(),
-                    const SizedBox(height: 12),
-                    _buildPreferencesList(),
                   ],
                 ),
               ),
@@ -265,80 +241,5 @@ class _AddEditClientPageState extends State<AddEditClientPage> {
       validator: validator,
       onSaved: onSaved,
     );
-  }
-
-  Widget _buildPreferencesInput() {
-    return Row(
-      children: [
-        Expanded(
-          child: TextField(
-            controller: _preferenceController,
-            style: const TextStyle(color: Colors.white),
-            decoration: InputDecoration(
-              hintText: 'Add a preference',
-              hintStyle: const TextStyle(color: Colors.white38),
-              filled: true,
-              fillColor: AppTheme.cardGrey,
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(8),
-                borderSide: BorderSide.none,
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(8),
-                borderSide: BorderSide.none,
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(width: 8),
-        ElevatedButton(
-          onPressed: _addPreference,
-          style: ElevatedButton.styleFrom(
-            backgroundColor: AppTheme.primaryGold,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(8),
-            ),
-          ),
-          child: const Icon(Icons.add, color: Colors.black),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildPreferencesList() {
-    if (_preferences.isEmpty) {
-      return const Text(
-        'No preferences added yet',
-        style: TextStyle(color: Colors.white38, fontSize: 12),
-      );
-    }
-
-    return Wrap(
-      spacing: 8,
-      runSpacing: 8,
-      children: _preferences.map((preference) {
-        return Chip(
-          label: Text(preference),
-          labelStyle: const TextStyle(color: Colors.black),
-          backgroundColor: AppTheme.primaryGold,
-          onDeleted: () {
-            setState(() {
-              _preferences.remove(preference);
-            });
-          },
-          deleteIcon: const Icon(Icons.close, size: 18, color: Colors.black),
-        );
-      }).toList(),
-    );
-  }
-
-  void _addPreference() {
-    final preference = _preferenceController.text.trim();
-    if (preference.isNotEmpty && !_preferences.contains(preference)) {
-      setState(() {
-        _preferences.add(preference);
-        _preferenceController.clear();
-      });
-    }
   }
 }
