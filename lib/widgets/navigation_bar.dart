@@ -5,7 +5,8 @@ import '../services/auth_service.dart';
 // Import your screens
 import '../screens/home_dashboard.dart';
 import '../screens/client_list.dart';
-import '../screens/invoice_screen.dart'; // Needed for navigation from the popup
+import '../screens/invoice_screen.dart';
+import '../screens/settings_screen.dart';
 
 class MainNavigationBar extends StatefulWidget {
   const MainNavigationBar({super.key});
@@ -17,13 +18,12 @@ class MainNavigationBar extends StatefulWidget {
 class _MainNavigationBarState extends State<MainNavigationBar> {
   int _selectedIndex = 0;
 
-  // Root screens for the first 4 tabs
   final List<Widget> _screens = [
     const HomeDashboard(),
-    const Center(child: Text("Bookings (Norman)")), // Placeholder
-    const Center(child: Text("Menu (Saiful)")),     // Placeholder
+    const Center(child: Text("Bookings (Norman)")),
+    const Center(child: Text("Menu (Saiful)")),
     const ClientList(),
-    const Center(child: Text("More")), // Placeholder, we won't render this directly
+    const Center(child: Text("More")), 
   ];
 
   void _onItemTapped(int index) {
@@ -49,7 +49,6 @@ class _MainNavigationBarState extends State<MainNavigationBar> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            // Handle bar
             Center(
               child: Container(
                 width: 40,
@@ -62,20 +61,18 @@ class _MainNavigationBarState extends State<MainNavigationBar> {
             ),
             const SizedBox(height: 20),
             
-            // Menu Items
             _buildMenuItem(
               icon: Icons.people, 
               text: "Staff", 
               onTap: () {
                 Navigator.pop(context);
-                // Navigate to Staff screen when ready
               }
             ),
             _buildMenuItem(
               icon: Icons.description, 
               text: "Invoices", 
               onTap: () {
-                Navigator.pop(context); // Close the popup
+                Navigator.pop(context);
                 Navigator.push(
                   context, 
                   MaterialPageRoute(builder: (context) => const DocumentsScreen())
@@ -86,8 +83,12 @@ class _MainNavigationBarState extends State<MainNavigationBar> {
               icon: Icons.settings, 
               text: "Settings", 
               onTap: () {
-                Navigator.pop(context);
-                // Navigate to Settings
+                Navigator.pop(context); // Close the popup
+                // Navigate to Settings Screen
+                Navigator.push(
+                  context, 
+                  MaterialPageRoute(builder: (context) => const SettingsScreen())
+                );
               }
             ),
             const Divider(),
@@ -157,7 +158,7 @@ class _MainNavigationBarState extends State<MainNavigationBar> {
           BottomNavigationBarItem(icon: Icon(Icons.calendar_today), label: 'Bookings'),
           BottomNavigationBarItem(icon: Icon(Icons.restaurant_menu), label: 'Menu'),
           BottomNavigationBarItem(icon: Icon(Icons.people), label: 'Clients'),
-          BottomNavigationBarItem(icon: Icon(Icons.more_horiz), label: 'More'), 
+          BottomNavigationBarItem(icon: Icon(Icons.more_horiz), label: 'More'),
         ],
       ),
     );
