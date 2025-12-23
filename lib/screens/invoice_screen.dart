@@ -143,10 +143,10 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
 
   Color _getStatusColor(String status) {
     final s = status.toLowerCase();
-    if (s == 'paid' || s == 'completed') return Colors.green.withOpacity(0.2);
-    if (s == 'pending') return Colors.orange.withOpacity(0.2);
-    if (s == 'cancelled') return Colors.red.withOpacity(0.2);
-    return Colors.grey.withOpacity(0.2);
+    if (s == 'paid' || s == 'completed') return Colors.green.withValues(alpha: 0.2);
+    if (s == 'pending') return Colors.orange.withValues(alpha: 0.2);
+    if (s == 'cancelled') return Colors.red.withValues(alpha: 0.2);
+    return Colors.grey.withValues(alpha: 0.2);
   }
 
   Color _getStatusTextColor(String status) {

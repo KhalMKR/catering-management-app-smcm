@@ -1,3 +1,5 @@
+// ignore_for_file: deprecated_member_use
+
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 
@@ -29,7 +31,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           _buildSettingsTile(
             icon: Icons.notifications,
             iconColor: Colors.purple,
-            iconBgColor: Colors.purple.withOpacity(0.2),
+            iconBgColor: Colors.purple.withValues(alpha: 0.2),
             title: "Notifications",
             subtitle: "Push, email preferences",
             trailing: Switch(
@@ -44,7 +46,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           _buildSettingsTile(
             icon: Icons.language,
             iconColor: Colors.orange,
-            iconBgColor: Colors.orange.withOpacity(0.2),
+            iconBgColor: Colors.orange.withValues(alpha: 0.2),
             title: "Language",
             subtitle: "English (US)",
             trailing: const Icon(Icons.arrow_forward_ios, size: 16, color: Colors.grey),
@@ -54,7 +56,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           _buildSettingsTile(
             icon: Icons.dark_mode,
             iconColor: Colors.blueGrey,
-            iconBgColor: Colors.blueGrey.withOpacity(0.2),
+            iconBgColor: Colors.blueGrey.withValues(alpha: 0.2),
             title: "Dark Mode",
             subtitle: "Switch to dark theme",
             trailing: Switch(
@@ -69,7 +71,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           _buildSettingsTile(
             icon: Icons.security,
             iconColor: Colors.redAccent,
-            iconBgColor: Colors.redAccent.withOpacity(0.2),
+            iconBgColor: Colors.redAccent.withValues(alpha: 0.2),
             title: "Security",
             subtitle: "Password, 2FA",
             trailing: const Icon(Icons.arrow_forward_ios, size: 16, color: Colors.grey),
@@ -83,7 +85,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           _buildSettingsTile(
             icon: Icons.help_outline,
             iconColor: Colors.blue,
-            iconBgColor: Colors.blue.withOpacity(0.2),
+            iconBgColor: Colors.blue.withValues(alpha: 0.2),
             title: "Help Center",
             subtitle: "FAQs, tutorials",
             trailing: const Icon(Icons.arrow_forward_ios, size: 16, color: Colors.grey),
@@ -93,7 +95,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           _buildSettingsTile(
             icon: Icons.headset_mic,
             iconColor: Colors.green,
-            iconBgColor: Colors.green.withOpacity(0.2),
+            iconBgColor: Colors.green.withValues(alpha: 0.2),
             title: "Contact Support",
             subtitle: "Get help from our team",
             trailing: const Icon(Icons.arrow_forward_ios, size: 16, color: Colors.grey),
@@ -103,7 +105,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           _buildSettingsTile(
             icon: Icons.star_rate_rounded,
             iconColor: Colors.amber,
-            iconBgColor: Colors.amber.withOpacity(0.2),
+            iconBgColor: Colors.amber.withValues(alpha: 0.2),
             title: "Send Feedback",
             subtitle: "Rate & review the app",
             trailing: const Icon(Icons.arrow_forward_ios, size: 16, color: Colors.grey),
@@ -113,7 +115,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           _buildSettingsTile(
             icon: Icons.description,
             iconColor: Colors.grey,
-            iconBgColor: Colors.grey.withOpacity(0.2),
+            iconBgColor: Colors.grey.withValues(alpha: 0.2),
             title: "Privacy Policy",
             subtitle: "Terms & conditions",
             trailing: const Icon(Icons.arrow_forward_ios, size: 16, color: Colors.grey),
