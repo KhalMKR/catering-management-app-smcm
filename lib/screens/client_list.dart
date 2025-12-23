@@ -5,6 +5,7 @@ import '../theme/app_theme.dart';
 import '../models/client_model.dart';
 import '../services/database_service.dart';
 import 'add_edit_client_page.dart';
+import 'order_history_page.dart'; // Import the new page
 
 // Helper class to combine client data for easier filtering
 class ClientData {
@@ -133,6 +134,15 @@ class _ClientListState extends State<ClientList> {
     if (newClient != null && mounted) {
       _loadClients();
     }
+  }
+
+  // New function to navigate to the order history page
+  void _navigateToOrderHistory(Client client) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (context) => OrderHistoryPage(client: client),
+      ),
+    );
   }
 
   @override
@@ -310,7 +320,7 @@ class _ClientListState extends State<ClientList> {
 
   Widget _buildNewClientListItem(Client client, Map<String, dynamic> data) {
     return InkWell(
-      onTap: () => _showWhatsAppDialog(client),
+      onTap: () => _navigateToOrderHistory(client), // Updated onTap
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         child: Row(
@@ -394,16 +404,8 @@ class _ClientListState extends State<ClientList> {
                             color: Colors.green.withOpacity(0.25),
                             borderRadius: BorderRadius.circular(10),
                           ),
-                          child: const Text(
-                            'ACTIVE',
-                            style: TextStyle(
-                              color: Colors.green,
-                              fontSize: 10,
-                              fontWeight: FontWeight.bold,
-                              letterSpacing: 0.5,
-                            ),
-                          ),
-                        ),
+                          child: const Text('ACTIVE', style: TextStyle(color: Colors.green, fontSize: 10, fontWeight: FontWeight.bold, letterSpacing: 0.5)),
+                        )
                     ],
                   ),
                 ],
@@ -413,66 +415,6 @@ class _ClientListState extends State<ClientList> {
           ],
         ),
       ),
-    );
-  }
-
-  Future<void> _launchWhatsApp(String phone) async {
-    final String url = "https://wa.me/$phone?text=Hello from Aleendz Catering!";
-    final Uri uri = Uri.parse(url);
-    if (await canLaunchUrl(uri)) {
-      await launchUrl(uri, mode: LaunchMode.externalApplication);
-    } else {
-      throw 'Could not launch $url';
-    }
-  }
-
-  void _showWhatsAppDialog(Client client) {
-    showDialog(
-      context: context,
-      builder: (BuildContext context) {
-        return AlertDialog(
-          backgroundColor: AppTheme.cardGrey,
-          title: Text(
-            'Contact ${client.name}',
-            style: const TextStyle(color: Colors.white),
-          ),
-          content: Text(
-            'Send a message to ${client.phoneNo} on WhatsApp?',
-            style: const TextStyle(color: Colors.white70),
-          ),
-          actions: <Widget>[
-            TextButton(
-              child: const Text(
-                'Cancel',
-                style: TextStyle(color: Colors.white54),
-              ),
-              onPressed: () => Navigator.of(context).pop(),
-            ),
-            TextButton(
-              child: const Text(
-                'Open WhatsApp',
-                style: TextStyle(color: AppTheme.primaryGold),
-              ),
-              onPressed: () async {
-                Navigator.of(context).pop();
-                try {
-                  await _launchWhatsApp(client.phoneNo);
-                } catch (e) {
-                  if (!mounted) return;
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      backgroundColor: Colors.redAccent,
-                      content: Text(
-                        'Could not open WhatsApp. Is it installed?',
-                      ),
-                    ),
-                  );
-                }
-              },
-            ),
-          ],
-        );
-      },
     );
   }
 }
