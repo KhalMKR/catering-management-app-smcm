@@ -7,6 +7,8 @@ import '../screens/home_dashboard.dart';
 import '../screens/client_list.dart';
 import '../screens/invoice_screen.dart';
 import '../screens/settings_screen.dart';
+import '../screens/bookings_screen.dart';
+import '../screens/booking_wizard.dart';
 import '../screens/menu_catalog.dart';
 
 class MainNavigationBar extends StatefulWidget {
@@ -21,6 +23,8 @@ class _MainNavigationBarState extends State<MainNavigationBar> {
 
   final List<Widget> _screens = [
     const HomeDashboard(),
+    const BookingsScreenContent(),
+    const Center(child: Text("Menu (Saiful)")),
     const Center(child: Text("Bookings (Norman)")),
     const MenuCatalog(), // Remove `const` here
     const ClientList(),
@@ -147,6 +151,15 @@ class _MainNavigationBarState extends State<MainNavigationBar> {
   Widget build(BuildContext context) {
     return Scaffold(
       body: _screens[_selectedIndex],
+      floatingActionButton: _selectedIndex == 1 ? FloatingActionButton(
+        onPressed: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(builder: (context) => const BookingWizardPage()),
+          );
+        },
+        child: const Icon(Icons.add),
+      ) : null,
       bottomNavigationBar: BottomNavigationBar(
         currentIndex: _selectedIndex,
         onTap: _onItemTapped,
