@@ -3,6 +3,7 @@ import 'package:logger/logger.dart';
 import '../models/client_model.dart';
 import '../models/booking_item_model.dart';
 import '../models/booking_model.dart'; // Added this import
+import '../models/menu_item_model.dart';
 import 'supabase_service.dart';
 
 class DatabaseService {
@@ -88,7 +89,9 @@ class DatabaseService {
       // the existing record instead of attempting to insert.
       final existing = await getClientByPhone(phoneNo);
       if (existing != null) {
-        logger.w("Client with phone $phoneNo already exists; returning existing client.");
+        logger.w(
+          "Client with phone $phoneNo already exists; returning existing client.",
+        );
         return existing;
       }
 
@@ -142,6 +145,105 @@ class DatabaseService {
       return Client.fromJson(response);
     } catch (e) {
       logger.e("Error updating client", error: e);
+      rethrow;
+    }
+  }
+
+  // --- MENU ITEMS LOGIC ---
+
+  // Fetch all menu items
+  Future<List<MenuItem>> getMenuItems() async {
+    try {
+      final response = await _db.from('menu_items').select().order('name');
+
+      logger.i("Fetched ${response.length} menu items");
+      return (response as List).map((json) => MenuItem.fromJson(json)).toList();
+    } catch (e) {
+      logger.e("Error fetching menu items", error: e);
+      return [];
+    }
+  }
+
+  // Create a new menu item
+  Future<MenuItem> createMenuItem({
+    required String name,
+    required double costPrice,
+    double? sellingPrice,
+    bool isAvailable = true,
+    String? menuImageUrl,
+    String? description,
+    String? cuisine,
+    String? dietaryRequirements,
+    String? category,
+  }) async {
+    try {
+      final itemData = {
+        'name': name,
+        'cost_price': costPrice,
+        'selling_price': sellingPrice,
+        'is_available': isAvailable,
+        'menu_image_url': menuImageUrl,
+        'description': description,
+        'cuisine': cuisine,
+        'dietary_requirements': dietaryRequirements != null
+            ? [dietaryRequirements]
+            : null,
+        'category': category,
+      };
+
+      final response = await _db
+          .from('menu_items')
+          .insert(itemData)
+          .select()
+          .single();
+
+      logger.i("Created menu item: $name");
+      return MenuItem.fromJson(response);
+    } catch (e) {
+      logger.e("Error creating menu item", error: e);
+      rethrow;
+    }
+  }
+
+  // Update an existing menu item
+  Future<MenuItem> updateMenuItem({
+    required String id,
+    required String name,
+    required double costPrice,
+    double? sellingPrice,
+    bool isAvailable = true,
+    String? menuImageUrl,
+    String? description,
+    String? cuisine,
+    String? dietaryRequirements,
+    String? category,
+  }) async {
+    try {
+      final itemData = {
+        'name': name,
+        'cost_price': costPrice,
+        'selling_price': sellingPrice,
+        'is_available': isAvailable,
+        'menu_image_url': menuImageUrl,
+        'description': description,
+        'cuisine': cuisine,
+        'dietary_requirements': dietaryRequirements != null
+            ? [dietaryRequirements]
+            : null,
+        'category': category,
+      };
+
+      final response = await _db
+          .from('menu_items')
+          .update(itemData)
+          .eq('id', id)
+          .select()
+          .single();
+
+      logger.i("Updated menu item: $name");
+      return MenuItem.fromJson(response);
+    } catch (e) {
+      logger.e("Error updating menu item", error: e);
       rethrow;
     }
   }
