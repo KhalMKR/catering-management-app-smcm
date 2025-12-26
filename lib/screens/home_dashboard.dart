@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../widgets/stats_card.dart';
 import '../services/notify_service.dart';
 import '../services/supabase_service.dart';
-import 'add_booking_screen.dart';
+import 'booking_wizard.dart';
 
 /// Main dashboard screen.
 /// Converted to a StatefulWidget so it can listen to notification changes.
@@ -372,7 +372,7 @@ class _HomeDashboardState extends State<HomeDashboard> {
         onPressed: () {
           Navigator.push(
             context,
-            MaterialPageRoute(builder: (context) => const AddBookingScreen()),
+            MaterialPageRoute(builder: (context) => const BookingWizardPage()),
           );
         },
         backgroundColor: const Color(0xFFFFD700),

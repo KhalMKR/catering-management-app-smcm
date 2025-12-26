@@ -38,6 +38,27 @@ class DatabaseService {
     }
   }
 
+  // Fetch a client by phone number (returns null if not found)
+  Future<Client?> getClientByPhone(String phoneNo) async {
+    try {
+      if (currentUserId == null) throw Exception("User not authenticated");
+
+      final response = await _db
+          .from('clients')
+          .select()
+          .eq('created_by_uid', currentUserId!)
+          .eq('phone_no', phoneNo)
+          .limit(1)
+          .maybeSingle();
+
+      if (response == null) return null;
+      return Client.fromJson(response);
+    } catch (e) {
+      logger.e("Error fetching client by phone", error: e);
+      return null;
+    }
+  }
+
   // Create a new client
   Future<Client> createClient({
     required String name,
@@ -61,6 +82,15 @@ class DatabaseService {
         'preferences': preferences,
         'created_by_uid': currentUserId,
       };
+
+      // Prevent duplicate-key insertion by checking if a client with the
+      // same phone number already exists for this user. If found, return
+      // the existing record instead of attempting to insert.
+      final existing = await getClientByPhone(phoneNo);
+      if (existing != null) {
+        logger.w("Client with phone $phoneNo already exists; returning existing client.");
+        return existing;
+      }
 
       final response = await _db
           .from('clients')
@@ -212,6 +242,30 @@ class DatabaseService {
     } catch (e) {
       logger.e("Error fetching booking details for $bookingId", error: e);
       return [];
+    }
+  }
+
+  // Update an existing booking record. Returns the updated Booking.
+  Future<Booking> updateBooking({
+    required String id,
+    required Map<String, dynamic> bookingData,
+  }) async {
+    try {
+      if (currentUserId == null) throw Exception("User not authenticated");
+
+      final response = await _db
+          .from('bookings')
+          .update(bookingData)
+          .eq('id', id)
+          .eq('created_by_uid', currentUserId!)
+          .select()
+          .single();
+
+      logger.i("Updated booking $id");
+      return Booking.fromJson(response);
+    } catch (e) {
+      logger.e("Error updating booking $id", error: e);
+      rethrow;
     }
   }
 }
