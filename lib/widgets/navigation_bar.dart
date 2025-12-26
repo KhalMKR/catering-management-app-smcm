@@ -9,6 +9,7 @@ import '../screens/invoice_screen.dart';
 import '../screens/settings_screen.dart';
 import '../screens/bookings_screen.dart';
 import '../screens/booking_wizard.dart';
+import '../screens/menu_catalog.dart';
 
 class MainNavigationBar extends StatefulWidget {
   const MainNavigationBar({super.key});
@@ -24,6 +25,8 @@ class _MainNavigationBarState extends State<MainNavigationBar> {
     const HomeDashboard(),
     const BookingsScreenContent(),
     const Center(child: Text("Menu (Saiful)")),
+    const Center(child: Text("Bookings (Norman)")),
+    const MenuCatalog(), // Remove `const` here
     const ClientList(),
     const Center(child: Text("More")), 
   ];
