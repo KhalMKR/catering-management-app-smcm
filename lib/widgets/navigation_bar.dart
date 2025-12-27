@@ -10,23 +10,33 @@ import '../screens/settings_screen.dart';
 import '../screens/bookings_screen.dart';
 import '../screens/booking_wizard.dart';
 import '../screens/menu_catalog.dart';
+import '../screens/staffs_list.dart';
 
 class MainNavigationBar extends StatefulWidget {
-  const MainNavigationBar({super.key});
+  final int initialIndex;
+
+  const MainNavigationBar({super.key, this.initialIndex = 0});
 
   @override
   State<MainNavigationBar> createState() => _MainNavigationBarState();
 }
 
 class _MainNavigationBarState extends State<MainNavigationBar> {
-  int _selectedIndex = 0;
+  late int _selectedIndex;
 
-  final List<Widget> _screens = [
+  late final List<Widget> _screens = [
     const HomeDashboard(),
     const BookingsScreenContent(),
     const MenuCatalog(),
     const ClientList(),
+    const StaffList(),
   ];
+
+  @override
+  void initState() {
+    super.initState();
+    _selectedIndex = widget.initialIndex;
+  }
 
   void _onItemTapped(int index) {
     if (index == 4) {
@@ -68,6 +78,13 @@ class _MainNavigationBarState extends State<MainNavigationBar> {
               text: "Staff",
               onTap: () {
                 Navigator.pop(context);
+                Navigator.pushReplacement(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) =>
+                        const MainNavigationBar(initialIndex: 4),
+                  ),
+                );
               },
             ),
             _buildMenuItem(

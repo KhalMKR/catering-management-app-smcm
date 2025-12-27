@@ -4,6 +4,7 @@ import '../models/client_model.dart';
 import '../models/booking_item_model.dart';
 import '../models/booking_model.dart'; // Added this import
 import '../models/menu_item_model.dart';
+import '../models/staff_model.dart';
 import 'supabase_service.dart';
 
 class DatabaseService {
@@ -367,6 +368,135 @@ class DatabaseService {
       return Booking.fromJson(response);
     } catch (e) {
       logger.e("Error updating booking $id", error: e);
+      rethrow;
+    }
+  }
+
+  // --- STAFF LOGIC ---
+
+  // Fetch staff created by THIS user, sorted by name
+  Future<List<Staff>> getStaffs() async {
+    try {
+      if (currentUserId == null) throw Exception("User not authenticated");
+
+      final response = await _db
+          .from('staffs')
+          .select()
+          .eq('created_by_uid', currentUserId!) // Security filter
+          .order('name');
+
+      logger.i("Fetched ${response.length} staffs for user $currentUserId");
+      return (response as List).map((json) => Staff.fromJson(json)).toList();
+    } catch (e) {
+      logger.e("Error fetching staffs", error: e);
+      return [];
+    }
+  }
+
+  // Fetch a staff by phone number (returns null if not found)
+  Future<Staff?> getStaffByPhone(String phoneNo) async {
+    try {
+      if (currentUserId == null) throw Exception("User not authenticated");
+
+      final response = await _db
+          .from('staffs')
+          .select()
+          .eq('created_by_uid', currentUserId!)
+          .eq('phone_no', phoneNo)
+          .limit(1)
+          .maybeSingle();
+
+      if (response == null) return null;
+      return Staff.fromJson(response);
+    } catch (e) {
+      logger.e("Error fetching staff by phone", error: e);
+      return null;
+    }
+  }
+
+  // Create a new staff
+  Future<Staff> createStaff({
+    required String name,
+    required String phoneNo,
+    String? email,
+  }) async {
+    try {
+      if (currentUserId == null) throw Exception("User not authenticated");
+
+      final staffData = {
+        'name': name,
+        'phone_no': phoneNo,
+        'email': email,
+        'created_by_uid': currentUserId,
+      };
+
+      // Prevent duplicate-key insertion by checking if a staff with the
+      // same phone number already exists for this user. If found, return
+      // the existing record instead of attempting to insert.
+      final existing = await getStaffByPhone(phoneNo);
+      if (existing != null) {
+        logger.w(
+          "Staff with phone $phoneNo already exists; returning existing staff.",
+        );
+        return existing;
+      }
+
+      final response = await _db
+          .from('staffs')
+          .insert(staffData)
+          .select()
+          .single();
+
+      logger.i("Created staff: $name");
+      return Staff.fromJson(response);
+    } catch (e) {
+      logger.e("Error creating staff", error: e);
+      rethrow;
+    }
+  }
+
+  // Update an existing staff record
+  Future<Staff> updateStaff({
+    required String id,
+    required String name,
+    required String phoneNo,
+    String? email,
+  }) async {
+    try {
+      if (currentUserId == null) throw Exception("User not authenticated");
+
+      final staffData = {'name': name, 'phone_no': phoneNo, 'email': email};
+
+      final response = await _db
+          .from('staffs')
+          .update(staffData)
+          .eq('id', id)
+          .eq('created_by_uid', currentUserId!)
+          .select()
+          .single();
+
+      logger.i("Updated staff $id");
+      return Staff.fromJson(response);
+    } catch (e) {
+      logger.e("Error updating staff $id", error: e);
+      rethrow;
+    }
+  }
+
+  // Delete a staff record
+  Future<void> deleteStaff(String id) async {
+    try {
+      if (currentUserId == null) throw Exception("User not authenticated");
+
+      await _db
+          .from('staffs')
+          .delete()
+          .eq('id', id)
+          .eq('created_by_uid', currentUserId!);
+
+      logger.i("Deleted staff $id");
+    } catch (e) {
+      logger.e("Error deleting staff $id", error: e);
       rethrow;
     }
   }
