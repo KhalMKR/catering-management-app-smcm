@@ -12,7 +12,12 @@
           "package_name": "com.example.catering_management_app"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "1061160602364-cer60i1l6lddt3ho88iildh8c8mf22j0.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyB5GdZQG1aGPGIb-WsBnLB0PU4Hx2YEwKk"
@@ -20,7 +25,19 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "1061160602364-cer60i1l6lddt3ho88iildh8c8mf22j0.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "1061160602364-qr8cfmffbtlnq64l53tmtlm12m7bvn40.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.example.cateringManagementApp"
+              }
+            }
+          ]
         }
       }
     }

@@ -12,6 +12,7 @@ class AuthBottomSheet extends StatefulWidget {
 class _AuthBottomSheetState extends State<AuthBottomSheet> {
   // Track which form to show
   bool isLogin = true;
+  bool isLoading = false;
 
   // Form key for validation
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
@@ -70,6 +71,62 @@ class _AuthBottomSheetState extends State<AuthBottomSheet> {
     Navigator.pop(context);
   }
 
+  void _signInWithGoogle() async {
+    print('Google Sign-In button tapped');
+    setState(() {
+      isLoading = true;
+      errorMessage = '';
+    });
+    try {
+      print('Calling signInWithGoogle...');
+      final userCredential = await authService.value.signInWithGoogle();
+      print('Google Sign-In result: $userCredential');
+      if (userCredential != null) {
+        print('User credential received, closing sheet');
+        popPage();
+      } else {
+        setState(() {
+          errorMessage = 'Google Sign-In was cancelled by user';
+          isLoading = false;
+        });
+      }
+    } catch (e) {
+      print('Google Sign-In exception: $e');
+      setState(() {
+        errorMessage = 'Google Sign-In error: ${e.toString()}';
+        isLoading = false;
+      });
+    }
+  }
+
+  void _signInWithFacebook() async {
+    print('Facebook Sign-In button tapped');
+    setState(() {
+      isLoading = true;
+      errorMessage = '';
+    });
+    try {
+      print('Calling signInWithFacebook...');
+      final userCredential = await authService.value.signInWithFacebook();
+      print('Facebook Sign-In result: $userCredential');
+      if (userCredential != null) {
+        print('User credential received, closing sheet');
+        popPage();
+      } else {
+        setState(() {
+          errorMessage = 'Facebook Sign-In was cancelled or failed';
+          isLoading = false;
+        });
+      }
+    } catch (e) {
+      print('Facebook Sign-In error: $e');
+      setState(() {
+        errorMessage = 'Facebook Sign-In failed: ${e.toString()}';
+        isLoading = false;
+      });
+    }
+  }
+
   @override
   void dispose() {
     _usernameController.dispose();
@@ -103,14 +160,24 @@ class _AuthBottomSheetState extends State<AuthBottomSheet> {
               ),
               const SizedBox(height: 20),
 
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                children: [
-                  _socialIcon(FontAwesomeIcons.google, Colors.red),
-                  _socialIcon(FontAwesomeIcons.facebook, Colors.blue),
-                  _socialIcon(FontAwesomeIcons.apple, Colors.black),
-                ],
-              ),
+              if (isLoading)
+                const Center(child: CircularProgressIndicator())
+              else
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                  children: [
+                    _socialIcon(
+                      FontAwesomeIcons.google,
+                      Colors.red,
+                      () => _signInWithGoogle(),
+                    ),
+                    _socialIcon(
+                      FontAwesomeIcons.facebook,
+                      Colors.blue,
+                      () => _signInWithFacebook(),
+                    ),
+                  ],
+                ),
               Text(
                 isLogin ? "Login" : "Sign up",
                 style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
@@ -229,24 +296,20 @@ class _AuthBottomSheetState extends State<AuthBottomSheet> {
   }
 }
 
-Widget _socialIcon(IconData icon, Color iconColor) {
-  return Material(
-    color: Colors.transparent,
-    child: InkWell(
-      onTap: () {
-        // Social icon tap handler
-      },
-      borderRadius: BorderRadius.circular(
-        12,
-      ), // Keeps ripple inside the rounded corners
-      child: Container(
-        width: 90,
-        height: 60,
-        decoration: BoxDecoration(
-          color: Colors.grey[100],
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: Colors.grey[300]!),
-        ),
+Widget _socialIcon(IconData icon, Color iconColor, VoidCallback onTap) {
+  return Container(
+    width: 90,
+    height: 60,
+    decoration: BoxDecoration(
+      color: Colors.grey[100],
+      borderRadius: BorderRadius.circular(12),
+      border: Border.all(color: Colors.grey[300]!),
+    ),
+    child: Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12),
         child: Center(child: FaIcon(icon, color: iconColor, size: 28)),
       ),
     ),
