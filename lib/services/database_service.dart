@@ -165,6 +165,23 @@ class DatabaseService {
     }
   }
 
+  // Fetch menu items by category
+  Future<List<MenuItem>> getMenuItemsByCategory(String category) async {
+    try {
+      final response = await _db
+          .from('menu_items')
+          .select()
+          .eq('category', category)
+          .order('name');
+
+      logger.i("Fetched ${response.length} menu items for category: $category");
+      return (response as List).map((json) => MenuItem.fromJson(json)).toList();
+    } catch (e) {
+      logger.e("Error fetching menu items by category", error: e);
+      return [];
+    }
+  }
+
   // Create a new menu item
   Future<MenuItem> createMenuItem({
     required String name,
@@ -268,6 +285,26 @@ class DatabaseService {
     }
   }
 
+  // Get bookings for a specific client
+  Future<List<Booking>> getBookingsByClient(String clientId) async {
+    try {
+      if (currentUserId == null) throw Exception("User not authenticated");
+
+      final response = await _db
+          .from('bookings')
+          .select()
+          .eq('client_id', clientId)
+          .eq('created_by_uid', currentUserId!)
+          .order('event_date', ascending: false); // Most recent first
+
+      logger.i("Fetched ${response.length} bookings for client $clientId");
+      return (response as List).map((json) => Booking.fromJson(json)).toList();
+    } catch (e) {
+      logger.e("Error fetching bookings for client $clientId", error: e);
+      return [];
+    }
+  }
+
   // Returns true if Puan Azlin has space (less than 2 bookings)
   Future<bool> checkDateAvailability(String date) async {
     try {
@@ -298,8 +335,10 @@ class DatabaseService {
       };
 
       logger.d(
-        "Starting transaction: Inserting booking for user $currentUserId",
+        "Starting transaction: Inserting booking for user $currentUserId with ${items.length} items",
       );
+      logger.d("Booking data: $finalBookingData");
+      logger.d("Items to insert: $items");
 
       // 2. Insert the main booking record
       final bookingResponse = await _db
@@ -309,14 +348,22 @@ class DatabaseService {
           .single();
 
       final String newBookingId = bookingResponse['id'];
+      logger.i("Booking created with ID: $newBookingId");
 
       // 3. Prepare the items with the new booking ID
       final itemsToInsert = items.map((item) {
         return {...item, 'booking_id': newBookingId};
       }).toList();
 
+      logger.d("Items to insert after adding booking_id: $itemsToInsert");
+
       // 4. Bulk insert the food items and allergies
-      await _db.from('booking_items').insert(itemsToInsert);
+      if (itemsToInsert.isNotEmpty) {
+        await _db.from('booking_items').insert(itemsToInsert);
+        logger.i("${itemsToInsert.length} booking items inserted successfully");
+      } else {
+        logger.w("No items to insert for booking $newBookingId");
+      }
 
       logger.i(
         "Transaction complete: Booking $newBookingId created with ${items.length} items.",

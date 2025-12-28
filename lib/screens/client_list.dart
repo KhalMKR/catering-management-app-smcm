@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 import '../models/client_model.dart';
+import '../models/booking_model.dart';
 import '../services/database_service.dart';
 import 'add_edit_client_page.dart';
 import 'order_history_page.dart';
@@ -44,15 +45,27 @@ class _ClientListState extends State<ClientList> {
     try {
       final clients = await _databaseService.getClients();
       _fullClientList.clear();
+
       for (var client in clients) {
+        // Get bookings for this client to count orders
+        final bookings = await _databaseService.getBookingsByClient(client.id);
+        final orderCount = bookings.length;
+
+        // Get most recent booking date
+        String lastDate = 'N/A';
+        if (bookings.isNotEmpty) {
+          final mostRecent = bookings.first;
+          lastDate = mostRecent.eventDate;
+        }
+
         _fullClientList.add(
           ClientData(
             client: client,
             extraData: {
               'event': 'Event Type',
-              'orders': 0,
-              'date': 'N/A',
-              'isActive': true,
+              'orders': orderCount,
+              'date': lastDate,
+              'isActive': bookings.isNotEmpty,
             },
           ),
         );
@@ -66,7 +79,10 @@ class _ClientListState extends State<ClientList> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error loading clients: ${e.toString()}'), backgroundColor: Colors.red),
+          SnackBar(
+            content: Text('Error loading clients: ${e.toString()}'),
+            backgroundColor: Colors.red,
+          ),
         );
         setState(() {
           _isLoading = false;
@@ -135,13 +151,21 @@ class _ClientListState extends State<ClientList> {
         backgroundColor: Colors.black,
         foregroundColor: Colors.white,
         actions: [
-          IconButton(icon: const Icon(Icons.refresh, color: AppTheme.primaryGold), onPressed: _loadClients),
-          IconButton(icon: const Icon(Icons.add, color: AppTheme.primaryGold), onPressed: _navigateToAddClientPage),
+          IconButton(
+            icon: const Icon(Icons.refresh, color: AppTheme.primaryGold),
+            onPressed: _loadClients,
+          ),
+          IconButton(
+            icon: const Icon(Icons.add, color: AppTheme.primaryGold),
+            onPressed: _navigateToAddClientPage,
+          ),
         ],
       ),
       backgroundColor: Colors.black,
       body: _isLoading
-          ? const Center(child: CircularProgressIndicator(color: AppTheme.primaryGold))
+          ? const Center(
+              child: CircularProgressIndicator(color: AppTheme.primaryGold),
+            )
           : Column(
               children: [
                 _buildSearchBar(),
@@ -152,11 +176,18 @@ class _ClientListState extends State<ClientList> {
                       ? _buildEmptyState()
                       : ListView.separated(
                           itemCount: _filteredClients.length,
-                          separatorBuilder: (context, index) =>
-                              Divider(color: Colors.grey.shade800, height: 1, indent: 80, endIndent: 16),
+                          separatorBuilder: (context, index) => Divider(
+                            color: Colors.grey.shade800,
+                            height: 1,
+                            indent: 80,
+                            endIndent: 16,
+                          ),
                           itemBuilder: (context, index) {
                             final clientData = _filteredClients[index];
-                            return _buildNewClientListItem(clientData.client, clientData.extraData);
+                            return _buildNewClientListItem(
+                              clientData.client,
+                              clientData.extraData,
+                            );
                           },
                         ),
                 ),
@@ -174,7 +205,13 @@ class _ClientListState extends State<ClientList> {
           children: [
             CircleAvatar(
               backgroundColor: AppTheme.primaryGold.withOpacity(0.8),
-              child: Text(client.name[0], style: const TextStyle(color: Colors.black, fontWeight: FontWeight.bold)),
+              child: Text(
+                client.name[0],
+                style: const TextStyle(
+                  color: Colors.black,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
               radius: 25,
             ),
             const SizedBox(width: 16),
@@ -184,35 +221,77 @@ class _ClientListState extends State<ClientList> {
                 children: [
                   Row(
                     children: [
-                      Text(client.name, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16)),
+                      Text(
+                        client.name,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 16,
+                        ),
+                      ),
                       if (client.isVip) ...[
                         const SizedBox(width: 8),
-                        const Icon(Icons.star, color: AppTheme.primaryGold, size: 18),
+                        const Icon(
+                          Icons.star,
+                          color: AppTheme.primaryGold,
+                          size: 18,
+                        ),
                       ],
                     ],
                   ),
                   const SizedBox(height: 4),
-                  Text('${data['event']} • ${data['orders']} orders', style: const TextStyle(color: Colors.white70, fontSize: 13)),
-                  if (client.allergens != null && client.allergens!.isNotEmpty) ...[
+                  Text(
+                    '${data['event']} • ${data['orders']} orders',
+                    style: const TextStyle(color: Colors.white70, fontSize: 13),
+                  ),
+                  if (client.allergens != null &&
+                      client.allergens!.isNotEmpty) ...[
                     const SizedBox(height: 6),
-                    Text('⚠️ Allergies: ${client.allergens!}', style: const TextStyle(color: Colors.redAccent, fontSize: 12)),
+                    Text(
+                      '⚠️ Allergies: ${client.allergens!}',
+                      style: const TextStyle(
+                        color: Colors.redAccent,
+                        fontSize: 12,
+                      ),
+                    ),
                   ],
                   const SizedBox(height: 6),
                   Row(
                     children: [
-                      const Icon(Icons.calendar_today, color: Colors.white54, size: 12),
+                      const Icon(
+                        Icons.calendar_today,
+                        color: Colors.white54,
+                        size: 12,
+                      ),
                       const SizedBox(width: 4),
-                      Text(data['date'], style: const TextStyle(color: Colors.white54, fontSize: 12)),
+                      Text(
+                        data['date'],
+                        style: const TextStyle(
+                          color: Colors.white54,
+                          fontSize: 12,
+                        ),
+                      ),
                       const SizedBox(width: 12),
                       if (data['isActive'])
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 3,
+                          ),
                           decoration: BoxDecoration(
                             color: Colors.green.withOpacity(0.25),
                             borderRadius: BorderRadius.circular(10),
                           ),
-                          child: const Text('ACTIVE', style: TextStyle(color: Colors.green, fontSize: 10, fontWeight: FontWeight.bold, letterSpacing: 0.5)),
-                        )
+                          child: const Text(
+                            'ACTIVE',
+                            style: TextStyle(
+                              color: Colors.green,
+                              fontSize: 10,
+                              fontWeight: FontWeight.bold,
+                              letterSpacing: 0.5,
+                            ),
+                          ),
+                        ),
                     ],
                   ),
                 ],
@@ -225,7 +304,7 @@ class _ClientListState extends State<ClientList> {
     );
   }
 
-   Widget _buildEmptyState() {
+  Widget _buildEmptyState() {
     return const Center(
       child: Text(
         'No clients found.',
