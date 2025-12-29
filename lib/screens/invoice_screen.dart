@@ -1,14 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../theme/app_theme.dart';
 import '../services/database_service.dart';
+import '../services/supabase_service.dart';
+import '../services/pdf_generator.dart'; 
 import '../models/booking_model.dart';
 import '../models/booking_item_model.dart';
 import '../models/client_model.dart';
 import '../models/menu_item_model.dart';
 
-// View model for the list
 class DocumentItem {
-  final String fullId; // Added full ID for database lookups
+  final String fullId;
   final String displayId;
   final String entityName;
   final double amount;
@@ -52,13 +54,29 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
       final futures = await Future.wait([
         _databaseService.getClients(),
         _databaseService.getBookings(),
+        _databaseService.getMenuItems(),
+        SupabaseService.client.from('booking_items').select(),
       ]);
 
       final clients = futures[0] as List<Client>;
       final bookings = futures[1] as List<Booking>;
+      final menuItems = futures[2] as List<MenuItem>;
+      final rawBookingItems = futures[3] as List<dynamic>;
+
+      final List<BookingItem> allBookingItems = rawBookingItems
+          .map((json) => BookingItem.fromJson(json))
+          .toList();
 
       final Map<String, String> clientNames = {
         for (var c in clients) c.id: c.name
+      };
+      
+      final Map<String, double> priceById = {
+        for (var m in menuItems) m.id: (m.sellingPrice ?? m.costPrice)
+      };
+
+      final Map<String, double> priceByName = {
+        for (var m in menuItems) m.name.trim().toLowerCase(): (m.sellingPrice ?? m.costPrice)
       };
 
       final List<DocumentItem> mappedDocs = bookings.map((booking) {
@@ -66,11 +84,31 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
         final isPaid = booking.status.toLowerCase() == 'completed' || 
                        booking.status.toLowerCase() == 'paid';
 
+        double calculatedTotal = 0.0;
+        final itemsForThisBooking = allBookingItems
+            .where((item) => item.bookingId == booking.id)
+            .toList();
+        
+        for (var item in itemsForThisBooking) {
+          double price = 0.0;
+          if (item.menuItemsId != null && priceById.containsKey(item.menuItemsId)) {
+            price = priceById[item.menuItemsId]!;
+          } else if (item.customItemName != null) {
+            final cleanName = item.customItemName!.trim().toLowerCase();
+            if (priceByName.containsKey(cleanName)) {
+              price = priceByName[cleanName]!;
+            }
+          }
+          calculatedTotal += (price * item.quantity);
+        }
+
+        final finalAmount = calculatedTotal > 0 ? calculatedTotal : booking.totalPrice;
+
         return DocumentItem(
           fullId: booking.id ?? '',
           displayId: booking.id?.substring(0, 8).toUpperCase() ?? "Unknown",
           entityName: clientName,
-          amount: booking.totalPrice,
+          amount: finalAmount, 
           date: booking.eventDate,
           status: booking.status,
           isReceipt: isPaid, 
@@ -84,14 +122,11 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
         });
       }
     } catch (e) {
-      if (mounted) {
-        setState(() => _isLoading = false);
-      }
+      if (mounted) setState(() => _isLoading = false);
     }
   }
 
   void _openInvoiceDetails(DocumentItem item) async {
-    // Show the detailed dialog and wait for it to close
     await showDialog(
       context: context,
       builder: (ctx) => InvoiceDetailDialog(
@@ -100,13 +135,11 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
         clientName: item.entityName,
       ),
     );
-    // Refresh list when dialog closes (in case status changed)
-    _fetchData();
+    _fetchData(); 
   }
 
   @override
   Widget build(BuildContext context) {
-    // Filter logic
     final List<DocumentItem> currentList = _selectedTab == 0 
         ? _allDocuments 
         : _allDocuments.where((doc) => doc.isReceipt).toList();
@@ -126,7 +159,6 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
         ? const Center(child: CircularProgressIndicator(color: AppTheme.primaryGold))
         : Column(
         children: [
-          // Tab Selection
           Container(
             padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 16),
             color: Colors.black,
@@ -138,8 +170,6 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
               ],
             ),
           ),
-
-          // List Header
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
             child: Row(
@@ -159,8 +189,6 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
               ],
             ),
           ),
-
-          // Document List
           Expanded(
             child: currentList.isEmpty 
             ? _buildEmptyState()
@@ -271,16 +299,13 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
   }
 
   Widget _buildEmptyState() {
-    return Center(
+    return const Center(
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          const Icon(Icons.folder_off, size: 50, color: Colors.white24),
-          const SizedBox(height: 16),
-          Text(
-            _selectedTab == 0 ? "No invoices found" : "No receipts found",
-            style: const TextStyle(color: Colors.white54),
-          ),
+          Icon(Icons.folder_off, size: 50, color: Colors.white24),
+          SizedBox(height: 16),
+          Text("No documents found", style: TextStyle(color: Colors.white54)),
         ],
       ),
     );
@@ -330,13 +355,15 @@ class InvoiceDetailDialog extends StatefulWidget {
 class _InvoiceDetailDialogState extends State<InvoiceDetailDialog> {
   final DatabaseService _db = DatabaseService();
   bool _isLoading = true;
+  bool _isExporting = false;
   
-  // Data containers
   Booking? _booking;
+  Client? _client; 
   List<BookingItem> _items = [];
   Map<String, double> _itemPrices = {}; 
+  Map<String, String> _itemNames = {}; 
+  Map<String, double> _priceByName = {};
   
-  // State for status dropdown
   String _currentStatus = 'pending';
 
   @override
@@ -351,24 +378,36 @@ class _InvoiceDetailDialogState extends State<InvoiceDetailDialog> {
         _db.getBookings(), 
         _db.getBookingDetails(widget.bookingId),
         _db.getMenuItems(),
+        _db.getClients(), 
       ]);
 
       final allBookings = results[0] as List<Booking>;
       final booking = allBookings.firstWhere(
         (b) => b.id == widget.bookingId, 
-        orElse: () => Booking(clientId: '', eventDate: '', totalPrice: 0), // Fallback
+        orElse: () => Booking(clientId: '', eventDate: '', totalPrice: 0),
       );
 
       final bookingItems = results[1] as List<BookingItem>;
       final menuItems = results[2] as List<MenuItem>;
+      final clients = results[3] as List<Client>;
       
+      final client = clients.firstWhere(
+        (c) => c.id == booking.clientId,
+        orElse: () => Client(id: '', name: widget.clientName, phoneNo: ''),
+      );
+
       final priceMap = { for (var m in menuItems) m.id : (m.sellingPrice ?? m.costPrice) };
+      final nameMap = { for (var m in menuItems) m.id : m.name };
+      final namePriceMap = { for (var m in menuItems) m.name.trim().toLowerCase() : (m.sellingPrice ?? m.costPrice) };
 
       if (mounted) {
         setState(() {
           _booking = booking;
+          _client = client;
           _items = bookingItems;
           _itemPrices = priceMap;
+          _itemNames = nameMap;
+          _priceByName = namePriceMap;
           _currentStatus = booking.status.toLowerCase();
           _isLoading = false;
         });
@@ -379,21 +418,30 @@ class _InvoiceDetailDialogState extends State<InvoiceDetailDialog> {
   }
 
   double _calculateTotal() {
-    if (_booking != null && _booking!.totalPrice > 0) {
-      return _booking!.totalPrice;
-    }
     double total = 0;
     for (var item in _items) {
-      final price = _itemPrices[item.menuItemsId] ?? 0.0;
+      double price = 0.0;
+      if (item.menuItemsId != null && _itemPrices.containsKey(item.menuItemsId)) {
+        price = _itemPrices[item.menuItemsId]!;
+      } else if (item.customItemName != null) {
+        final cleanName = item.customItemName!.trim().toLowerCase();
+        if (_priceByName.containsKey(cleanName)) {
+          price = _priceByName[cleanName]!;
+        }
+      }
       total += price * item.quantity;
     }
-    return total;
+    return total > 0 ? total : (_booking?.totalPrice ?? 0.0);
   }
 
   Future<void> _updateStatus(String newStatus) async {
     if (_booking == null) return;
     try {
-      final Map<String, dynamic> updateData = {'status': newStatus};
+      final double total = _calculateTotal();
+      final Map<String, dynamic> updateData = {
+        'status': newStatus,
+        'total_price': total, 
+      };
 
       await _db.updateBooking(id: widget.bookingId, bookingData: updateData);
       
@@ -406,6 +454,42 @@ class _InvoiceDetailDialogState extends State<InvoiceDetailDialog> {
         );
       }
     } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("Failed to update status")),
+      );
+    }
+  }
+
+  Future<void> _exportPdf() async {
+    if (_booking == null || _client == null) return;
+    
+    setState(() => _isExporting = true);
+    
+    try {
+      final isReceipt = ['paid', 'completed'].contains(_currentStatus.toLowerCase());
+      
+      await PdfGenerator.generateAndOpen(
+        booking: _booking!,
+        client: _client!,
+        items: _items,
+        itemNames: _itemNames,
+        itemPrices: _itemPrices,
+        isReceipt: isReceipt,
+      );
+      
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text("PDF Generated & Opened!"), backgroundColor: Colors.green),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text("Error: $e"), backgroundColor: Colors.red),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isExporting = false);
     }
   }
 
@@ -422,6 +506,7 @@ class _InvoiceDetailDialogState extends State<InvoiceDetailDialog> {
     }
 
     final double total = _calculateTotal();
+    final bool isReceipt = ['paid', 'completed'].contains(_currentStatus.toLowerCase());
     
     return AlertDialog(
       backgroundColor: AppTheme.cardGrey,
@@ -429,7 +514,10 @@ class _InvoiceDetailDialogState extends State<InvoiceDetailDialog> {
       title: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          const Text("Invoice Summary", style: TextStyle(color: Colors.white)),
+          Text(
+            isReceipt ? "Receipt Summary" : "Invoice Summary", 
+            style: const TextStyle(color: Colors.white)
+          ),
           IconButton(
             icon: const Icon(Icons.close, color: Colors.white54),
             onPressed: () => Navigator.pop(context),
@@ -442,15 +530,16 @@ class _InvoiceDetailDialogState extends State<InvoiceDetailDialog> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-
-              _buildDetailRow("Invoice ID", "INV-${widget.displayId}"),
+              _buildDetailRow(
+                isReceipt ? "Receipt ID" : "Invoice ID", 
+                "${isReceipt ? 'REC' : 'INV'}-${widget.displayId}"
+              ),
               _buildDetailRow("Client", widget.clientName),
               _buildDetailRow("Date", _booking?.eventDate ?? "N/A"),
               _buildDetailRow("Event", _booking?.eventName ?? "N/A"),
               const SizedBox(height: 16),
               const Divider(color: Colors.white24),
               const SizedBox(height: 8),
-
 
               const Row(
                 children: [
@@ -461,7 +550,6 @@ class _InvoiceDetailDialogState extends State<InvoiceDetailDialog> {
               ),
               const SizedBox(height: 8),
 
-
               if (_items.isEmpty)
                 const Padding(
                   padding: EdgeInsets.symmetric(vertical: 10),
@@ -469,13 +557,28 @@ class _InvoiceDetailDialogState extends State<InvoiceDetailDialog> {
                 )
               else
                 ..._items.map((item) {
-                  final price = _itemPrices[item.menuItemsId] ?? 0.0;
+                  double price = 0.0;
+                   if (item.menuItemsId != null && _itemPrices.containsKey(item.menuItemsId)) {
+                    price = _itemPrices[item.menuItemsId]!;
+                  } else if (item.customItemName != null) {
+                    final cleanName = item.customItemName!.trim().toLowerCase();
+                    if (_priceByName.containsKey(cleanName)) {
+                      price = _priceByName[cleanName]!;
+                    }
+                  }
+
                   final rowTotal = price * item.quantity;
+                  
+                  String displayName = item.customItemName ?? '';
+                  if (displayName.isEmpty || displayName == 'Unknown Item') {
+                    displayName = _itemNames[item.menuItemsId] ?? "Unknown Item";
+                  }
+
                   return Padding(
                     padding: const EdgeInsets.symmetric(vertical: 4),
                     child: Row(
                       children: [
-                        Expanded(flex: 3, child: Text(item.customItemName ?? "Unknown Item", style: const TextStyle(color: Colors.white))),
+                        Expanded(flex: 3, child: Text(displayName, style: const TextStyle(color: Colors.white))),
                         Expanded(flex: 1, child: Text("${item.quantity}", textAlign: TextAlign.center, style: const TextStyle(color: Colors.white70))),
                         Expanded(flex: 2, child: Text(price > 0 ? "RM ${rowTotal.toStringAsFixed(2)}" : "-", textAlign: TextAlign.right, style: const TextStyle(color: Colors.white70))),
                       ],
@@ -486,7 +589,6 @@ class _InvoiceDetailDialogState extends State<InvoiceDetailDialog> {
               const SizedBox(height: 8),
               const Divider(color: Colors.white24),
               const SizedBox(height: 8),
-
 
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -533,17 +635,11 @@ class _InvoiceDetailDialogState extends State<InvoiceDetailDialog> {
         SizedBox(
           width: double.infinity,
           child: ElevatedButton.icon(
-            onPressed: () {
-              Navigator.pop(context);
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text("PDF downloaded successfully! (Simulated)"),
-                  backgroundColor: Colors.green,
-                ),
-              );
-            },
-            icon: const Icon(Icons.picture_as_pdf),
-            label: const Text("Export to PDF"),
+            onPressed: _isExporting ? null : _exportPdf,
+            icon: _isExporting 
+              ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+              : const Icon(Icons.picture_as_pdf),
+            label: Text(_isExporting ? "Generating..." : "Export to PDF"),
             style: ElevatedButton.styleFrom(
               backgroundColor: Colors.redAccent,
               foregroundColor: Colors.white,
