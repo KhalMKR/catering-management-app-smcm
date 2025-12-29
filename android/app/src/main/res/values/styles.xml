@@ -15,4 +15,6 @@
     <style name="NormalTheme" parent="@android:style/Theme.Light.NoTitleBar">
         <item name="android:windowBackground">?android:colorBackground</item>
     </style>
+    <string name="facebook_app_id">1268881125062317</string>
+    <string name="facebook_client_token">5a1aa1f12c5f175dab745c9f81e0d4fc</string>
 </resources>

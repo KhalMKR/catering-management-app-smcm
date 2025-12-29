@@ -152,10 +152,16 @@ class DatabaseService {
 
   // --- MENU ITEMS LOGIC ---
 
-  // Fetch all menu items
+  // Fetch all menu items created by the current user
   Future<List<MenuItem>> getMenuItems() async {
     try {
-      final response = await _db.from('menu_items').select().order('name');
+      if (currentUserId == null) throw Exception("User not authenticated");
+
+      final response = await _db
+          .from('menu_items')
+          .select()
+          .eq('created_by_uid', currentUserId!)
+          .order('name');
 
       logger.i("Fetched ${response.length} menu items");
       return (response as List).map((json) => MenuItem.fromJson(json)).toList();
@@ -165,12 +171,15 @@ class DatabaseService {
     }
   }
 
-  // Fetch menu items by category
+  // Fetch menu items by category for the current user
   Future<List<MenuItem>> getMenuItemsByCategory(String category) async {
     try {
+      if (currentUserId == null) throw Exception("User not authenticated");
+
       final response = await _db
           .from('menu_items')
           .select()
+          .eq('created_by_uid', currentUserId!)
           .eq('category', category)
           .order('name');
 
@@ -195,6 +204,8 @@ class DatabaseService {
     String? category,
   }) async {
     try {
+      if (currentUserId == null) throw Exception("User not authenticated");
+
       final itemData = {
         'name': name,
         'cost_price': costPrice,
@@ -207,6 +218,7 @@ class DatabaseService {
             ? [dietaryRequirements]
             : null,
         'category': category,
+        'created_by_uid': currentUserId,
       };
 
       final response = await _db

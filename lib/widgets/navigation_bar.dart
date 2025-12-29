@@ -153,6 +153,9 @@ class _MainNavigationBarState extends State<MainNavigationBar> {
   Future<void> _logout() async {
     try {
       await authService.value.logOut();
+      if (mounted) {
+        Navigator.of(context).pushNamedAndRemoveUntil('/', (route) => false);
+      }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(

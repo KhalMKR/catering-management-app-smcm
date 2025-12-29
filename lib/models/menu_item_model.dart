@@ -9,6 +9,7 @@ class MenuItem {
   final String? cuisine;
   final String? dietaryRequirements;
   final String? category;
+  final String? createdByUid;
 
   MenuItem({
     required this.id,
@@ -21,6 +22,7 @@ class MenuItem {
     this.cuisine,
     this.dietaryRequirements,
     this.category,
+    this.createdByUid,
   });
 
   factory MenuItem.fromJson(Map<String, dynamic> json) {
@@ -48,6 +50,7 @@ class MenuItem {
       cuisine: json['cuisine'],
       dietaryRequirements: dietaryRequirements,
       category: json['category'],
+      createdByUid: json['created_by_uid'],
     );
   }
 }

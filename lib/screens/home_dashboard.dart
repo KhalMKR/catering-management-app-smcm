@@ -4,6 +4,7 @@ import '../widgets/stats_card.dart';
 import '../services/notify_service.dart';
 import '../services/supabase_service.dart';
 import 'booking_wizard.dart';
+import 'chatbot_screen.dart';
 
 /// Main dashboard screen.
 /// Converted to a StatefulWidget so it can listen to notification changes.
@@ -20,6 +21,9 @@ class _HomeDashboardState extends State<HomeDashboard> {
   Future<void> _logout(BuildContext context) async {
     try {
       await authService.value.logOut();
+      if (mounted) {
+        Navigator.of(context).pushNamedAndRemoveUntil('/', (route) => false);
+      }
     } catch (e) {
       ScaffoldMessenger.of(
         context,
@@ -35,7 +39,11 @@ class _HomeDashboardState extends State<HomeDashboard> {
     _loadDashboardData();
   }
 
-  void _onNotifyChanged() => setState(() {});
+  void _onNotifyChanged() {
+    if (mounted) {
+      setState(() {});
+    }
+  }
 
   @override
   void dispose() {
@@ -196,6 +204,17 @@ class _HomeDashboardState extends State<HomeDashboard> {
           },
         ),
         actions: [
+          // AI Assistant button
+          IconButton(
+            icon: const Icon(Icons.psychology, color: gold),
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (context) => const ChatbotScreen()),
+              );
+            },
+            tooltip: 'AI Assistant',
+          ),
           // Notification bell with red badge showing unread count
           Stack(
             children: [
