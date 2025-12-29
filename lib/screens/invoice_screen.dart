@@ -6,8 +6,9 @@ import '../models/booking_item_model.dart';
 import '../models/client_model.dart';
 import '../models/menu_item_model.dart';
 
+// View model for the list
 class DocumentItem {
-  final String fullId;
+  final String fullId; // Added full ID for database lookups
   final String displayId;
   final String entityName;
   final double amount;
@@ -90,7 +91,7 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
   }
 
   void _openInvoiceDetails(DocumentItem item) async {
- 
+    // Show the detailed dialog and wait for it to close
     await showDialog(
       context: context,
       builder: (ctx) => InvoiceDetailDialog(
@@ -99,12 +100,13 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
         clientName: item.entityName,
       ),
     );
-
+    // Refresh list when dialog closes (in case status changed)
     _fetchData();
   }
 
   @override
   Widget build(BuildContext context) {
+    // Filter logic
     final List<DocumentItem> currentList = _selectedTab == 0 
         ? _allDocuments 
         : _allDocuments.where((doc) => doc.isReceipt).toList();
@@ -124,6 +126,7 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
         ? const Center(child: CircularProgressIndicator(color: AppTheme.primaryGold))
         : Column(
         children: [
+          // Tab Selection
           Container(
             padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 16),
             color: Colors.black,
@@ -136,6 +139,7 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
             ),
           ),
 
+          // List Header
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
             child: Row(
@@ -156,6 +160,7 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
             ),
           ),
 
+          // Document List
           Expanded(
             child: currentList.isEmpty 
             ? _buildEmptyState()
@@ -329,8 +334,9 @@ class _InvoiceDetailDialogState extends State<InvoiceDetailDialog> {
   // Data containers
   Booking? _booking;
   List<BookingItem> _items = [];
-  Map<String, double> _itemPrices = {};
+  Map<String, double> _itemPrices = {}; 
   
+  // State for status dropdown
   String _currentStatus = 'pending';
 
   @override
@@ -341,21 +347,18 @@ class _InvoiceDetailDialogState extends State<InvoiceDetailDialog> {
 
   Future<void> _loadDetails() async {
     try {
-      // 1. Fetch ALL data needed
       final results = await Future.wait([
-        _db.getBookings(),
+        _db.getBookings(), 
         _db.getBookingDetails(widget.bookingId),
         _db.getMenuItems(),
       ]);
 
-      // 2. Parse Booking
       final allBookings = results[0] as List<Booking>;
       final booking = allBookings.firstWhere(
         (b) => b.id == widget.bookingId, 
-        orElse: () => Booking(clientId: '', eventDate: '', totalPrice: 0), 
+        orElse: () => Booking(clientId: '', eventDate: '', totalPrice: 0), // Fallback
       );
 
-      // 3. Parse Items & Menu Prices
       final bookingItems = results[1] as List<BookingItem>;
       final menuItems = results[2] as List<MenuItem>;
       
@@ -439,6 +442,7 @@ class _InvoiceDetailDialogState extends State<InvoiceDetailDialog> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+
               _buildDetailRow("Invoice ID", "INV-${widget.displayId}"),
               _buildDetailRow("Client", widget.clientName),
               _buildDetailRow("Date", _booking?.eventDate ?? "N/A"),
@@ -446,6 +450,7 @@ class _InvoiceDetailDialogState extends State<InvoiceDetailDialog> {
               const SizedBox(height: 16),
               const Divider(color: Colors.white24),
               const SizedBox(height: 8),
+
 
               const Row(
                 children: [
@@ -455,6 +460,7 @@ class _InvoiceDetailDialogState extends State<InvoiceDetailDialog> {
                 ],
               ),
               const SizedBox(height: 8),
+
 
               if (_items.isEmpty)
                 const Padding(
@@ -481,7 +487,7 @@ class _InvoiceDetailDialogState extends State<InvoiceDetailDialog> {
               const Divider(color: Colors.white24),
               const SizedBox(height: 8),
 
-              // TOTAL
+
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
@@ -524,7 +530,6 @@ class _InvoiceDetailDialogState extends State<InvoiceDetailDialog> {
         ),
       ),
       actions: [
-
         SizedBox(
           width: double.infinity,
           child: ElevatedButton.icon(
