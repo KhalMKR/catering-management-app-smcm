@@ -38,7 +38,6 @@ class _AddEditClientPageState extends State<AddEditClientPage> {
   }
 
   void _saveForm() async {
-    // Check if user is authenticated first
     if (!_isUserAuthenticated) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -52,20 +51,14 @@ class _AddEditClientPageState extends State<AddEditClientPage> {
     }
 
     final isValid = _formKey.currentState!.validate();
-    if (!isValid) {
-      return;
-    }
+    if (!isValid) return;
     _formKey.currentState!.save();
 
-    setState(() {
-      _isLoading = true;
-    });
+    setState(() => _isLoading = true);
 
     try {
       Client savedClient;
-
       if (widget.client == null) {
-        // Create new client
         savedClient = await _databaseService.createClient(
           name: _name,
           phoneNo: _phoneNo,
@@ -75,7 +68,6 @@ class _AddEditClientPageState extends State<AddEditClientPage> {
           allergens: _allergens,
         );
       } else {
-        // Update existing client
         savedClient = await _databaseService.updateClient(
           id: widget.client!.id,
           name: _name,
@@ -90,11 +82,9 @@ class _AddEditClientPageState extends State<AddEditClientPage> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(
-              widget.client == null
-                  ? 'Client added successfully'
-                  : 'Client updated successfully',
-            ),
+            content: Text(widget.client == null
+                ? 'Client added successfully'
+                : 'Client updated successfully'),
             backgroundColor: AppTheme.primaryGold,
           ),
         );
@@ -105,27 +95,23 @@ class _AddEditClientPageState extends State<AddEditClientPage> {
         final errorMessage = e.toString().contains('not authenticated')
             ? 'Please log in first to add clients'
             : 'Error: ${e.toString()}';
-
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(errorMessage), backgroundColor: Colors.red),
         );
       }
     } finally {
-      if (mounted) {
-        setState(() {
-          _isLoading = false;
-        });
-      }
+      if (mounted) setState(() => _isLoading = false);
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final cardColor = Theme.of(context).cardColor;
+    final textColor = Theme.of(context).textTheme.bodyLarge?.color;
+
     return Scaffold(
       appBar: AppBar(
         title: Text(widget.client == null ? 'Add Client' : 'Edit Client'),
-        backgroundColor: Colors.black,
-        foregroundColor: Colors.white,
         actions: [
           IconButton(
             icon: const Icon(Icons.save, color: AppTheme.primaryGold),
@@ -133,11 +119,8 @@ class _AddEditClientPageState extends State<AddEditClientPage> {
           ),
         ],
       ),
-      backgroundColor: Colors.black,
       body: _isLoading
-          ? const Center(
-              child: CircularProgressIndicator(color: AppTheme.primaryGold),
-            )
+          ? const Center(child: CircularProgressIndicator(color: AppTheme.primaryGold))
           : Padding(
               padding: const EdgeInsets.all(16.0),
               child: Form(
@@ -184,9 +167,9 @@ class _AddEditClientPageState extends State<AddEditClientPage> {
                     ),
                     const SizedBox(height: 16),
                     SwitchListTile(
-                      title: const Text(
+                      title: Text(
                         'VIP Client',
-                        style: TextStyle(color: Colors.white),
+                        style: TextStyle(color: textColor),
                       ),
                       value: _isVip,
                       onChanged: (bool value) {
@@ -195,7 +178,7 @@ class _AddEditClientPageState extends State<AddEditClientPage> {
                         });
                       },
                       activeColor: AppTheme.primaryGold,
-                      tileColor: AppTheme.cardGrey,
+                      tileColor: cardColor,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(8),
                       ),
@@ -215,16 +198,20 @@ class _AddEditClientPageState extends State<AddEditClientPage> {
     void Function(String?)? onSaved,
     int maxLines = 1,
   }) {
+    final cardColor = Theme.of(context).cardColor;
+    final textColor = Theme.of(context).textTheme.bodyLarge?.color;
+    final hintColor = Theme.of(context).textTheme.bodyMedium?.color;
+
     return TextFormField(
       initialValue: initialValue,
       keyboardType: keyboardType,
       maxLines: maxLines,
-      style: const TextStyle(color: Colors.white),
+      style: TextStyle(color: textColor),
       decoration: InputDecoration(
         labelText: label,
-        labelStyle: const TextStyle(color: Colors.white70),
+        labelStyle: TextStyle(color: hintColor),
         filled: true,
-        fillColor: AppTheme.cardGrey,
+        fillColor: cardColor, 
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(8),
           borderSide: BorderSide.none,

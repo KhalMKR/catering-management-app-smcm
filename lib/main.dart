@@ -5,6 +5,7 @@ import 'firebase_options.dart';
 import 'theme/app_theme.dart';
 import 'pages/authlayout.dart';
 import 'package:logger/logger.dart';
+import 'services/theme_service.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -25,11 +26,19 @@ class CateringApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Aleendz Catering',
-      debugShowCheckedModeBanner: false,
-      theme: AppTheme.lightTheme,
-      home: const AuthLayout(), // Check auth state first
+    // Wrap MaterialApp with ValueListenableBuilder
+    return ValueListenableBuilder<ThemeMode>(
+      valueListenable: ThemeService.themeMode,
+      builder: (context, currentMode, child) {
+        return MaterialApp(
+          title: 'Aleendz Catering',
+          debugShowCheckedModeBanner: false,
+          theme: AppTheme.lightTheme, 
+          darkTheme: AppTheme.darkTheme, 
+          themeMode: currentMode, 
+          home: const AuthLayout(),
+        );
+      },
     );
   }
 }

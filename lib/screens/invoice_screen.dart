@@ -142,6 +142,10 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
     final List<DocumentItem> currentList = _selectedTab == 0 
         ? _allDocuments 
         : _allDocuments.where((doc) => doc.isReceipt).toList();
+    
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final textColor = Theme.of(context).textTheme.bodyLarge?.color ?? Colors.black;
+    final subTextColor = Theme.of(context).textTheme.bodyMedium?.color ?? Colors.grey;
 
     return Scaffold(
       appBar: AppBar(
@@ -160,7 +164,7 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
         children: [
           Container(
             padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 16),
-            color: Colors.black,
+            color: isDark ? Colors.black : Colors.grey[200],
             child: Row(
               children: [
                 _buildTabButton("Invoices", 0),
@@ -176,7 +180,7 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
               children: [
                 Text(
                   "${currentList.length} ${_selectedTab == 0 ? 'invoices' : 'receipts'}",
-                  style: const TextStyle(color: Colors.white54),
+                  style: TextStyle(color: subTextColor),
                 ),
                 const Row(
                   children: [
@@ -202,9 +206,16 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
                     margin: const EdgeInsets.only(bottom: 12),
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: AppTheme.cardGrey,
+                      color: Theme.of(context).cardColor,
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: Colors.white10),
+                      border: Border.all(color: Colors.grey.withOpacity(0.1)),
+                      boxShadow: [
+                         BoxShadow(
+                           color: Colors.black.withOpacity(0.05),
+                           blurRadius: 5,
+                           offset: const Offset(0, 2),
+                         )
+                      ]
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -214,8 +225,8 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
                           children: [
                             Text(
                               "${_selectedTab == 0 ? 'INV' : 'REC'}-${item.displayId}",
-                              style: const TextStyle(
-                                color: Colors.white,
+                              style: TextStyle(
+                                color: textColor,
                                 fontWeight: FontWeight.bold,
                                 fontSize: 16,
                               ),
@@ -226,26 +237,26 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
                         const SizedBox(height: 4),
                         Text(
                           item.entityName,
-                          style: const TextStyle(color: Colors.white54, fontSize: 14),
+                          style: TextStyle(color: subTextColor, fontSize: 14),
                         ),
-                        const Padding(
-                          padding: EdgeInsets.symmetric(vertical: 12.0),
-                          child: Divider(color: Colors.white10, height: 1),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 12.0),
+                          child: Divider(color: Colors.grey.withOpacity(0.2), height: 1),
                         ),
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             Text(
                               "RM ${item.amount.toStringAsFixed(2)}",
-                              style: const TextStyle(
-                                color: Colors.white,
+                              style: TextStyle(
+                                color: textColor,
                                 fontWeight: FontWeight.bold,
                                 fontSize: 18,
                               ),
                             ),
                             Text(
                               item.date,
-                              style: const TextStyle(color: Colors.white38, fontSize: 12),
+                              style: TextStyle(color: subTextColor, fontSize: 12),
                             ),
                           ],
                         ),
@@ -267,16 +278,16 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
     final s = status.toLowerCase();
     
     if (s == 'paid' || s == 'completed') {
-      bg = Colors.green.withValues(alpha: 0.2);
+      bg = Colors.green.withOpacity(0.2);
       text = Colors.green;
     } else if (s == 'pending') {
-      bg = Colors.orange.withValues(alpha: 0.2);
+      bg = Colors.orange.withOpacity(0.2);
       text = Colors.orange;
     } else if (s == 'cancelled') {
-      bg = Colors.red.withValues(alpha: 0.2);
+      bg = Colors.red.withOpacity(0.2);
       text = Colors.red;
     } else {
-      bg = Colors.grey.withValues(alpha: 0.2);
+      bg = Colors.grey.withOpacity(0.2);
       text = Colors.grey;
     }
 
@@ -298,13 +309,13 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
   }
 
   Widget _buildEmptyState() {
-    return const Center(
+    return Center(
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(Icons.folder_off, size: 50, color: Colors.white24),
-          SizedBox(height: 16),
-          Text("No documents found", style: TextStyle(color: Colors.white54)),
+          Icon(Icons.folder_off, size: 50, color: Theme.of(context).disabledColor),
+          const SizedBox(height: 16),
+          Text("No documents found", style: TextStyle(color: Theme.of(context).disabledColor)),
         ],
       ),
     );
@@ -312,20 +323,27 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
 
   Widget _buildTabButton(String label, int index) {
     final bool isSelected = _selectedTab == index;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    
+    final selectedBg = isDark ? Colors.white : Colors.black;
+    final selectedText = isDark ? Colors.black : Colors.white;
+    final unselectedBg = Theme.of(context).cardColor;
+    final unselectedText = Theme.of(context).textTheme.bodyMedium?.color;
+
     return Expanded(
       child: GestureDetector(
         onTap: () => setState(() => _selectedTab = index),
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 10),
           decoration: BoxDecoration(
-            color: isSelected ? Colors.white : AppTheme.cardGrey,
+            color: isSelected ? selectedBg : unselectedBg,
             borderRadius: BorderRadius.circular(8),
           ),
           alignment: Alignment.center,
           child: Text(
             label,
             style: TextStyle(
-              color: isSelected ? Colors.black : Colors.white54,
+              color: isSelected ? selectedText : unselectedText,
               fontWeight: FontWeight.bold,
             ),
           ),
@@ -352,7 +370,7 @@ class InvoiceDetailDialog extends StatefulWidget {
 }
 
 class _InvoiceDetailDialogState extends State<InvoiceDetailDialog> {
-  final DatabaseService _db = DatabaseService();
+    final DatabaseService _db = DatabaseService();
   bool _isLoading = true;
   bool _isExporting = false;
   
@@ -494,9 +512,13 @@ class _InvoiceDetailDialogState extends State<InvoiceDetailDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final bgColor = Theme.of(context).cardColor;
+    final textColor = Theme.of(context).textTheme.bodyLarge?.color;
+    final subTextColor = Theme.of(context).textTheme.bodyMedium?.color;
+
     if (_isLoading) {
       return AlertDialog(
-        backgroundColor: AppTheme.cardGrey,
+        backgroundColor: bgColor,
         content: const SizedBox(
           height: 100, 
           child: Center(child: CircularProgressIndicator(color: AppTheme.primaryGold))
@@ -508,17 +530,17 @@ class _InvoiceDetailDialogState extends State<InvoiceDetailDialog> {
     final bool isReceipt = ['paid', 'completed'].contains(_currentStatus.toLowerCase());
     
     return AlertDialog(
-      backgroundColor: AppTheme.cardGrey,
+      backgroundColor: bgColor,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       title: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Text(
             isReceipt ? "Receipt Summary" : "Invoice Summary", 
-            style: const TextStyle(color: Colors.white)
+            style: TextStyle(color: textColor)
           ),
           IconButton(
-            icon: const Icon(Icons.close, color: Colors.white54),
+            icon: Icon(Icons.close, color: subTextColor),
             onPressed: () => Navigator.pop(context),
           )
         ],
@@ -531,32 +553,32 @@ class _InvoiceDetailDialogState extends State<InvoiceDetailDialog> {
             children: [
               _buildDetailRow(
                 isReceipt ? "Receipt ID" : "Invoice ID", 
-                "${isReceipt ? 'REC' : 'INV'}-${widget.displayId}"
+                "${isReceipt ? 'REC' : 'INV'}-${widget.displayId}", textColor!
               ),
-              _buildDetailRow("Client", widget.clientName),
-              _buildDetailRow("Date", _booking?.eventDate ?? "N/A"),
-              _buildDetailRow("Event", _booking?.eventName ?? "N/A"),
+              _buildDetailRow("Client", widget.clientName, textColor),
+              _buildDetailRow("Date", _booking?.eventDate ?? "N/A", textColor),
+              _buildDetailRow("Event", _booking?.eventName ?? "N/A", textColor),
               const SizedBox(height: 16),
-              const Divider(color: Colors.white24),
+              Divider(color: Colors.grey.withOpacity(0.2)),
               const SizedBox(height: 8),
 
-              const Row(
+              Row(
                 children: [
-                  Expanded(flex: 3, child: Text("Item", style: TextStyle(color: Colors.white70, fontWeight: FontWeight.bold))),
-                  Expanded(flex: 1, child: Text("Qty", textAlign: TextAlign.center, style: TextStyle(color: Colors.white70, fontWeight: FontWeight.bold))),
-                  Expanded(flex: 2, child: Text("Price", textAlign: TextAlign.right, style: TextStyle(color: Colors.white70, fontWeight: FontWeight.bold))),
+                  Expanded(flex: 3, child: Text("Item", style: TextStyle(color: subTextColor, fontWeight: FontWeight.bold))),
+                  Expanded(flex: 1, child: Text("Qty", textAlign: TextAlign.center, style: TextStyle(color: subTextColor, fontWeight: FontWeight.bold))),
+                  Expanded(flex: 2, child: Text("Price", textAlign: TextAlign.right, style: TextStyle(color: subTextColor, fontWeight: FontWeight.bold))),
                 ],
               ),
               const SizedBox(height: 8),
 
               if (_items.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 10),
-                  child: Text("No items recorded", style: TextStyle(color: Colors.white30, fontStyle: FontStyle.italic)),
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 10),
+                  child: Text("No items recorded", style: TextStyle(color: subTextColor, fontStyle: FontStyle.italic)),
                 )
               else
                 ..._items.map((item) {
-                  double price = 0.0;
+                   double price = 0.0;
                    if (item.menuItemsId != null && _itemPrices.containsKey(item.menuItemsId)) {
                     price = _itemPrices[item.menuItemsId]!;
                   } else if (item.customItemName != null) {
@@ -565,7 +587,6 @@ class _InvoiceDetailDialogState extends State<InvoiceDetailDialog> {
                       price = _priceByName[cleanName]!;
                     }
                   }
-
                   final rowTotal = price * item.quantity;
                   
                   String displayName = item.customItemName ?? '';
@@ -577,43 +598,43 @@ class _InvoiceDetailDialogState extends State<InvoiceDetailDialog> {
                     padding: const EdgeInsets.symmetric(vertical: 4),
                     child: Row(
                       children: [
-                        Expanded(flex: 3, child: Text(displayName, style: const TextStyle(color: Colors.white))),
-                        Expanded(flex: 1, child: Text("${item.quantity}", textAlign: TextAlign.center, style: const TextStyle(color: Colors.white70))),
-                        Expanded(flex: 2, child: Text(price > 0 ? "RM ${rowTotal.toStringAsFixed(2)}" : "-", textAlign: TextAlign.right, style: const TextStyle(color: Colors.white70))),
+                        Expanded(flex: 3, child: Text(displayName, style: TextStyle(color: textColor))),
+                        Expanded(flex: 1, child: Text("${item.quantity}", textAlign: TextAlign.center, style: TextStyle(color: subTextColor))),
+                        Expanded(flex: 2, child: Text(price > 0 ? "RM ${rowTotal.toStringAsFixed(2)}" : "-", textAlign: TextAlign.right, style: TextStyle(color: subTextColor))),
                       ],
                     ),
                   );
                 }),
 
               const SizedBox(height: 8),
-              const Divider(color: Colors.white24),
+              Divider(color: Colors.grey.withOpacity(0.2)),
               const SizedBox(height: 8),
 
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text("Total Amount", style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16)),
+                  Text("Total Amount", style: TextStyle(color: textColor, fontWeight: FontWeight.bold, fontSize: 16)),
                   Text("RM ${total.toStringAsFixed(2)}", style: const TextStyle(color: AppTheme.primaryGold, fontWeight: FontWeight.bold, fontSize: 20)),
                 ],
               ),
               
               const SizedBox(height: 24),
               
-              const Text("Payment Status:", style: TextStyle(color: Colors.white54, fontSize: 12)),
+              Text("Payment Status:", style: TextStyle(color: subTextColor, fontSize: 12)),
               const SizedBox(height: 4),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12),
                 decoration: BoxDecoration(
-                  color: Colors.black38,
+                  color: Theme.of(context).canvasColor,
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: Colors.white10),
+                  border: Border.all(color: Colors.grey.withOpacity(0.2)),
                 ),
                 child: DropdownButtonHideUnderline(
                   child: DropdownButton<String>(
                     value: ['pending', 'paid', 'completed', 'cancelled'].contains(_currentStatus) ? _currentStatus : 'pending',
                     isExpanded: true,
-                    dropdownColor: AppTheme.cardGrey,
-                    style: const TextStyle(color: Colors.white),
+                    dropdownColor: bgColor,
+                    style: TextStyle(color: textColor),
                     items: const [
                       DropdownMenuItem(value: 'pending', child: Text("⏳ Pending")),
                       DropdownMenuItem(value: 'paid', child: Text("✅ Paid")),
@@ -649,14 +670,14 @@ class _InvoiceDetailDialogState extends State<InvoiceDetailDialog> {
     );
   }
 
-  Widget _buildDetailRow(String label, String value) {
+  Widget _buildDetailRow(String label, String value, Color textColor) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 4),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SizedBox(width: 80, child: Text(label, style: const TextStyle(color: Colors.white54, fontSize: 12))),
-          Expanded(child: Text(value, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w500))),
+          SizedBox(width: 80, child: Text(label, style: const TextStyle(color: Colors.grey, fontSize: 12))),
+          Expanded(child: Text(value, style: TextStyle(color: textColor, fontWeight: FontWeight.w500))),
         ],
       ),
     );

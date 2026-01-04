@@ -39,31 +39,22 @@ class _OrderHistoryPageState extends State<OrderHistoryPage> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Error loading bookings: ${e.toString()}'),
-            backgroundColor: Colors.red,
-          ),
+          SnackBar(content: Text('Error: ${e.toString()}'), backgroundColor: Colors.red),
         );
-        setState(() {
-          _isLoading = false;
-        });
+        setState(() => _isLoading = false);
       }
     }
   }
 
   Future<void> _launchWhatsApp(String phone) async {
-    final String url =
-        "https://wa.me/$phone?text=Hello from Chung.Co Catering!";
+    final String url = "https://wa.me/$phone?text=Hello from Chung.Co Catering!";
     final Uri uri = Uri.parse(url);
     if (await canLaunchUrl(uri)) {
       await launchUrl(uri, mode: LaunchMode.externalApplication);
     } else {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Could not open WhatsApp. Is it installed?'),
-            backgroundColor: Colors.redAccent,
-          ),
+          const SnackBar(content: Text('Could not open WhatsApp.'), backgroundColor: Colors.redAccent),
         );
       }
     }
@@ -74,8 +65,6 @@ class _OrderHistoryPageState extends State<OrderHistoryPage> {
     return Scaffold(
       appBar: AppBar(
         title: Text('${widget.client.name}\'s Bookings'),
-        backgroundColor: Colors.black,
-        foregroundColor: Colors.white,
         actions: [
           IconButton(
             icon: const Icon(Icons.message, color: AppTheme.primaryGold),
@@ -84,33 +73,32 @@ class _OrderHistoryPageState extends State<OrderHistoryPage> {
           ),
         ],
       ),
-      backgroundColor: Colors.black,
       body: _isLoading
-          ? const Center(
-              child: CircularProgressIndicator(color: AppTheme.primaryGold),
-            )
+          ? const Center(child: CircularProgressIndicator(color: AppTheme.primaryGold))
           : _bookings.isEmpty
           ? _buildEmptyState()
           : ListView.builder(
               itemCount: _bookings.length,
               itemBuilder: (context, index) {
-                final booking = _bookings[index];
-                return _buildBookingCard(booking);
+                return _buildBookingCard(_bookings[index]);
               },
             ),
     );
   }
 
   Widget _buildEmptyState() {
-    return const Center(
+    return Center(
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(Icons.calendar_today, color: Colors.white54, size: 64),
-          SizedBox(height: 16),
+          Icon(Icons.calendar_today, color: Theme.of(context).disabledColor, size: 64),
+          const SizedBox(height: 16),
           Text(
             'No bookings found',
-            style: TextStyle(color: Colors.white54, fontSize: 16),
+            style: TextStyle(
+              color: Theme.of(context).textTheme.bodyMedium?.color,
+              fontSize: 16,
+            ),
           ),
         ],
       ),
@@ -118,16 +106,20 @@ class _OrderHistoryPageState extends State<OrderHistoryPage> {
   }
 
   Widget _buildBookingCard(Booking booking) {
+    final cardColor = Theme.of(context).cardColor;
+    final textColor = Theme.of(context).textTheme.bodyLarge?.color;
+    final subTextColor = Theme.of(context).textTheme.bodyMedium?.color;
+
     return Card(
-      color: AppTheme.cardGrey,
+      color: cardColor, 
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       child: ListTile(
         title: Text(
           booking.eventName.isNotEmpty
               ? booking.eventName
               : 'Booking #${booking.id?.substring(0, 8)}',
-          style: const TextStyle(
-            color: Colors.white,
+          style: TextStyle(
+            color: textColor,
             fontWeight: FontWeight.bold,
           ),
         ),
@@ -137,15 +129,15 @@ class _OrderHistoryPageState extends State<OrderHistoryPage> {
             const SizedBox(height: 4),
             Text(
               'Date: ${booking.eventDate}',
-              style: const TextStyle(color: Colors.white70, fontSize: 12),
+              style: TextStyle(color: subTextColor, fontSize: 12),
             ),
             Text(
               'Type: ${booking.eventType.isNotEmpty ? booking.eventType : 'N/A'}',
-              style: const TextStyle(color: Colors.white70, fontSize: 12),
+              style: TextStyle(color: subTextColor, fontSize: 12),
             ),
             Text(
               'Amount: RM${booking.totalPrice.toStringAsFixed(2)}',
-              style: const TextStyle(color: Colors.white70, fontSize: 12),
+              style: TextStyle(color: subTextColor, fontSize: 12),
             ),
           ],
         ),
@@ -170,16 +162,11 @@ class _OrderHistoryPageState extends State<OrderHistoryPage> {
 
   Color _getStatusColor(String status) {
     switch (status.toLowerCase()) {
-      case 'completed':
-        return Colors.green.withOpacity(0.7);
-      case 'pending':
-        return Colors.orange.withOpacity(0.7);
-      case 'paid':
-        return Colors.blue.withOpacity(0.7);
-      case 'cancelled':
-        return Colors.red.withOpacity(0.7);
-      default:
-        return Colors.grey.withOpacity(0.7);
+      case 'completed': return Colors.green.withOpacity(0.7);
+      case 'pending': return Colors.orange.withOpacity(0.7);
+      case 'paid': return Colors.blue.withOpacity(0.7);
+      case 'cancelled': return Colors.red.withOpacity(0.7);
+      default: return Colors.grey.withOpacity(0.7);
     }
   }
 }

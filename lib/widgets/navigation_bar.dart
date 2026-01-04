@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 import '../services/auth_service.dart';
-
-// Import your screens
 import '../screens/home_dashboard.dart';
 import '../screens/client_list.dart';
 import '../screens/invoice_screen.dart';
@@ -186,8 +184,8 @@ class _MainNavigationBarState extends State<MainNavigationBar> {
         currentIndex: _selectedIndex,
         onTap: _onItemTapped,
         type: BottomNavigationBarType.fixed,
-        backgroundColor: AppTheme.backgroundBlack,
-        selectedItemColor: AppTheme.primaryGold,
+        backgroundColor: const Color.fromARGB(255, 32, 31, 26),
+        selectedItemColor: const Color.fromARGB(255, 68, 67, 65),
         unselectedItemColor: Colors.white54,
         items: const [
           BottomNavigationBarItem(icon: Icon(Icons.dashboard), label: 'Home'),
