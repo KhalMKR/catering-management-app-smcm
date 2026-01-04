@@ -5,9 +5,8 @@ import '../services/notify_service.dart';
 import '../services/supabase_service.dart';
 import 'booking_wizard.dart';
 import 'chatbot_screen.dart';
+import '../theme/app_theme.dart';
 
-/// Main dashboard screen.
-/// Converted to a StatefulWidget so it can listen to notification changes.
 class HomeDashboard extends StatefulWidget {
   const HomeDashboard({super.key});
 
@@ -17,32 +16,21 @@ class HomeDashboard extends StatefulWidget {
 
 class _HomeDashboardState extends State<HomeDashboard> {
   final NotifyService _notifyService = NotifyService();
-
-  Future<void> _logout(BuildContext context) async {
-    try {
-      await authService.value.logOut();
-      if (mounted) {
-        Navigator.of(context).pushNamedAndRemoveUntil('/', (route) => false);
-      }
-    } catch (e) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Logout failed')));
-    }
-  }
+  bool _loading = true;
+  double _thisMonthRevenue = 0.0;
+  int _next7DaysCount = 0;
+  int _pendingInvoices = 0;
+  List<Map<String, dynamic>> _todaySchedule = [];
 
   @override
   void initState() {
     super.initState();
-    // Rebuild when notification service changes (simple local approach)
     _notifyService.addListener(_onNotifyChanged);
     _loadDashboardData();
   }
 
   void _onNotifyChanged() {
-    if (mounted) {
-      setState(() {});
-    }
+    if (mounted) setState(() {});
   }
 
   @override
@@ -51,24 +39,25 @@ class _HomeDashboardState extends State<HomeDashboard> {
     super.dispose();
   }
 
-  bool _loading = true;
-  double _thisMonthRevenue = 0.0;
-  int _next7DaysCount = 0;
-  int _pendingInvoices = 0;
-  List<Map<String, dynamic>> _todaySchedule = [];
+  Future<void> _logout(BuildContext context) async {
+    try {
+      await authService.value.logOut();
+      if (mounted) {
+        Navigator.of(context).pushNamedAndRemoveUntil('/', (route) => false);
+      }
+    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Logout failed')));
+    }
+  }
 
   Future<void> _loadDashboardData() async {
-    setState(() {
-      _loading = true;
-    });
+    setState(() => _loading = true);
 
     try {
       final userId = authService.value.currentUser?.uid;
       if (userId == null) return;
 
       final client = SupabaseService.client;
-
-      // Fetch bookings created by this user
       final bookingsResp = await client
           .from('bookings')
           .select()
@@ -77,7 +66,6 @@ class _HomeDashboardState extends State<HomeDashboard> {
 
       final bookings = (bookingsResp as List).cast<Map<String, dynamic>>();
 
-      // Helpers to safely parse numeric fields
       double parseAmount(Map<String, dynamic> b) {
         final keys = ['total_amount', 'amount', 'total', 'price'];
         for (final k in keys) {
@@ -100,50 +88,30 @@ class _HomeDashboardState extends State<HomeDashboard> {
       final todayList = <Map<String, dynamic>>[];
 
       for (final b in bookings) {
-        // parse event_date (supports both Date and String)
         DateTime? eventDate;
         if (b['event_date'] != null) {
           final ed = b['event_date'];
           if (ed is String) {
-            try {
-              eventDate = DateTime.parse(ed);
-            } catch (_) {
-              eventDate = null;
-            }
+            try { eventDate = DateTime.parse(ed); } catch (_) { eventDate = null; }
           } else if (ed is DateTime) {
             eventDate = ed;
           }
         }
 
-        // Revenue this month
-        if (eventDate != null &&
-            !eventDate.isBefore(firstOfMonth) &&
-            eventDate.month == now.month) {
+        if (eventDate != null && !eventDate.isBefore(firstOfMonth) && eventDate.month == now.month) {
           revenue += parseAmount(b);
         }
 
-        // Upcoming next 7 days
-        if (eventDate != null &&
-            !eventDate.isBefore(now) &&
-            !eventDate.isAfter(sevenDays)) {
+        if (eventDate != null && !eventDate.isBefore(now) && !eventDate.isAfter(sevenDays)) {
           upcoming += 1;
         }
 
-        // Pending invoices: try common fields
-        final invoiceStatus = (b['invoice_status'] ?? b['status'] ?? '')
-            .toString()
-            .toLowerCase();
-        if (invoiceStatus.contains('pending') ||
-            invoiceStatus.contains('unpaid') ||
-            invoiceStatus.contains('due')) {
+        final invoiceStatus = (b['invoice_status'] ?? b['status'] ?? '').toString().toLowerCase();
+        if (invoiceStatus.contains('pending') || invoiceStatus.contains('unpaid') || invoiceStatus.contains('due')) {
           pending += 1;
         }
 
-        // Today's schedule
-        if (eventDate != null &&
-            eventDate.year == now.year &&
-            eventDate.month == now.month &&
-            eventDate.day == now.day) {
+        if (eventDate != null && eventDate.year == now.year && eventDate.month == now.month && eventDate.day == now.day) {
           todayList.add(b);
         }
       }
@@ -155,36 +123,32 @@ class _HomeDashboardState extends State<HomeDashboard> {
         _todaySchedule = todayList;
       });
     } catch (e) {
-      // ignore - keep UI with zeros
+      // ignore
     } finally {
-      setState(() {
-        _loading = false;
-      });
+      if (mounted) setState(() => _loading = false);
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    const gold = Color(0xFFFFD700);
+    // Dynamic Theme Variables
+    final scaffoldBg = Theme.of(context).scaffoldBackgroundColor;
+    final appBarBg = Theme.of(context).appBarTheme.backgroundColor;
+    final cardColor = Theme.of(context).cardColor;
+    final textColor = Theme.of(context).textTheme.bodyLarge?.color;
+    final subTextColor = Theme.of(context).textTheme.bodyMedium?.color;
 
     return Scaffold(
       resizeToAvoidBottomInset: false,
-      backgroundColor: Colors.grey.shade50,
+      backgroundColor: scaffoldBg, // <--- Dynamic Background
       appBar: AppBar(
-        backgroundColor: Colors.black,
+        backgroundColor: appBarBg, // <--- Dynamic AppBar
         title: Builder(
           builder: (context) {
             final userId = authService.value.currentUser?.uid;
             if (userId == null) {
-              return const Text(
-                'Hi, User',
-                style: TextStyle(
-                  color: Color(0xFFFFD700),
-                  fontWeight: FontWeight.w700,
-                ),
-              );
+              return const Text('Hi, User', style: TextStyle(color: AppTheme.primaryGold, fontWeight: FontWeight.w700));
             }
-
             return FutureBuilder(
               future: authService.value.getUserProfile(userId),
               builder: (context, snapshot) {
@@ -192,70 +156,40 @@ class _HomeDashboardState extends State<HomeDashboard> {
                 if (snapshot.hasData && snapshot.data != null) {
                   displayName = snapshot.data!.fullName;
                 }
-                return Text(
-                  'Hi, $displayName',
-                  style: const TextStyle(
-                    color: Color(0xFFFFD700),
-                    fontWeight: FontWeight.w700,
-                  ),
-                );
+                return Text('Hi, $displayName', style: const TextStyle(color: AppTheme.primaryGold, fontWeight: FontWeight.w700));
               },
             );
           },
         ),
         actions: [
-          // AI Assistant button
           IconButton(
-            icon: const Icon(Icons.psychology, color: gold),
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (context) => const ChatbotScreen()),
-              );
-            },
+            icon: const Icon(Icons.psychology, color: AppTheme.primaryGold),
+            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (context) => const ChatbotScreen())),
             tooltip: 'AI Assistant',
           ),
-          // Notification bell with red badge showing unread count
           Stack(
             children: [
               IconButton(
-                icon: const Icon(Icons.notifications, color: gold),
-                onPressed: () {
-                  // For demo: mark all read when tapped
-                  _notifyService.markAllRead();
-                },
+                icon: const Icon(Icons.notifications, color: AppTheme.primaryGold),
+                onPressed: () => _notifyService.markAllRead(),
                 tooltip: 'Notifications',
               ),
               if (_notifyService.unreadCount > 0)
                 Positioned(
-                  right: 10,
-                  top: 10,
+                  right: 10, top: 10,
                   child: Container(
                     padding: const EdgeInsets.all(4.0),
-                    decoration: const BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: Colors.red,
-                    ),
-                    constraints: const BoxConstraints(
-                      minWidth: 18,
-                      minHeight: 18,
-                    ),
+                    decoration: const BoxDecoration(shape: BoxShape.circle, color: Colors.red),
+                    constraints: const BoxConstraints(minWidth: 18, minHeight: 18),
                     child: Center(
-                      child: Text(
-                        '${_notifyService.unreadCount}',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 11,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
+                      child: Text('${_notifyService.unreadCount}', style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold)),
                     ),
                   ),
                 ),
             ],
           ),
           IconButton(
-            icon: const Icon(Icons.logout, color: gold),
+            icon: const Icon(Icons.logout, color: AppTheme.primaryGold),
             onPressed: () => _logout(context),
             tooltip: 'Logout',
           ),
@@ -266,49 +200,23 @@ class _HomeDashboardState extends State<HomeDashboard> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'Overview',
-              style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-            ),
+            Text('Overview', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: textColor)),
             const SizedBox(height: 12),
-
-            // Quick Stats: three cards in a responsive row (data-backed)
             Row(
               children: [
-                Expanded(
-                  child: StatsCard(
-                    label: 'This Month',
-                    value: _loading
-                        ? 'Loading...'
-                        : 'RM ${_thisMonthRevenue.toStringAsFixed(0)}',
-                    icon: Icons.attach_money,
-                  ),
-                ),
+                Expanded(child: StatsCard(label: 'This Month', value: _loading ? 'Loading...' : 'RM ${_thisMonthRevenue.toStringAsFixed(0)}', icon: Icons.attach_money)),
                 const SizedBox(width: 12),
-                Expanded(
-                  child: StatsCard(
-                    label: 'Next 7 Days',
-                    value: _loading ? '...' : '$_next7DaysCount',
-                    icon: Icons.event,
-                  ),
-                ),
+                Expanded(child: StatsCard(label: 'Next 7 Days', value: _loading ? '...' : '$_next7DaysCount', icon: Icons.event)),
                 const SizedBox(width: 12),
-                Expanded(
-                  child: StatsCard(
-                    label: 'Pending Invoices',
-                    value: _loading ? '...' : '$_pendingInvoices',
-                    icon: Icons.receipt_long,
-                  ),
-                ),
+                Expanded(child: StatsCard(label: 'Pending Invoices', value: _loading ? '...' : '$_pendingInvoices', icon: Icons.receipt_long)),
               ],
             ),
-
             const SizedBox(height: 20),
-            // Persistent schedule card: always visible, shows list or "No events today"
+            
+            // "Today's Schedule" Card
             Card(
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12.0),
-              ),
+              color: cardColor, // <--- Dynamic Card Background
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.0)),
               elevation: 2,
               child: Padding(
                 padding: const EdgeInsets.all(12.0),
@@ -321,64 +229,36 @@ class _HomeDashboardState extends State<HomeDashboard> {
                         Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text(
-                              "Today's Schedule",
-                              style: TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
+                            Text("Today's Schedule", style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: textColor)),
                             const SizedBox(height: 4),
                             Text(
-                              _loading
-                                  ? ''
-                                  : (_todaySchedule.isEmpty
-                                        ? 'No events today'
-                                        : '${_todaySchedule.length} events scheduled'),
-                              style: TextStyle(color: Colors.grey.shade600),
+                              _loading ? '' : (_todaySchedule.isEmpty ? 'No events today' : '${_todaySchedule.length} events scheduled'),
+                              style: TextStyle(color: subTextColor),
                             ),
                           ],
                         ),
                       ],
                     ),
                     const SizedBox(height: 12),
-                    // Content area with fixed min height so card remains visible
                     SizedBox(
                       height: 320,
                       child: _loading
-                          ? const Center(child: CircularProgressIndicator())
+                          ? const Center(child: CircularProgressIndicator(color: AppTheme.primaryGold))
                           : _todaySchedule.isEmpty
-                          ? const Center(child: Text('No events today'))
-                          : ListView.separated(
-                              itemCount: _todaySchedule.length,
-                              separatorBuilder: (context, index) =>
-                                  const SizedBox(height: 8),
-                              itemBuilder: (context, index) {
-                                final b = _todaySchedule[index];
-                                final title =
-                                    b['title'] ??
-                                    b['name'] ??
-                                    b['event_name'] ??
-                                    'Event';
-                                final statusRaw =
-                                    (b['status'] ??
-                                            b['invoice_status'] ??
-                                            'Scheduled')
-                                        .toString();
-                                final status = statusRaw.isNotEmpty
-                                    ? statusRaw[0].toUpperCase() +
-                                          statusRaw.substring(1)
-                                    : 'Scheduled';
-                                final time = _formatTimeFromBooking(b);
-                                final statusColor = _colorForStatus(statusRaw);
-                                return _buildScheduleTile(
-                                  title,
-                                  time,
-                                  status,
-                                  statusColor,
-                                );
-                              },
-                            ),
+                              ? Center(child: Text('No events today', style: TextStyle(color: subTextColor)))
+                              : ListView.separated(
+                                  itemCount: _todaySchedule.length,
+                                  separatorBuilder: (context, index) => const SizedBox(height: 8),
+                                  itemBuilder: (context, index) {
+                                    final b = _todaySchedule[index];
+                                    final title = b['title'] ?? b['name'] ?? b['event_name'] ?? 'Event';
+                                    final statusRaw = (b['status'] ?? b['invoice_status'] ?? 'Scheduled').toString();
+                                    final status = statusRaw.isNotEmpty ? statusRaw[0].toUpperCase() + statusRaw.substring(1) : 'Scheduled';
+                                    final time = _formatTimeFromBooking(b);
+                                    final statusColor = _colorForStatus(statusRaw);
+                                    return _buildScheduleTile(title, time, status, statusColor);
+                                  },
+                                ),
                     ),
                   ],
                 ),
@@ -388,28 +268,23 @@ class _HomeDashboardState extends State<HomeDashboard> {
         ),
       ),
       floatingActionButton: FloatingActionButton(
-        onPressed: () {
-          Navigator.push(
-            context,
-            MaterialPageRoute(builder: (context) => const BookingWizardPage()),
-          );
-        },
-        backgroundColor: const Color(0xFFFFD700),
+        onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (context) => const BookingWizardPage())),
+        backgroundColor: AppTheme.primaryGold,
         child: const Icon(Icons.add, color: Colors.black),
       ),
     );
   }
 
-  Widget _buildScheduleTile(
-    String title,
-    String time,
-    String status,
-    Color statusColor,
-  ) {
+  Widget _buildScheduleTile(String title, String time, String status, Color statusColor) {
+    // Inner tile color: Slightly different from card color to pop out, or just canvasColor
+    final tileColor = Theme.of(context).canvasColor; 
+    final textColor = Theme.of(context).textTheme.bodyLarge?.color;
+    final subTextColor = Theme.of(context).textTheme.bodyMedium?.color;
+
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: tileColor, // <--- Dynamic Tile Background
         borderRadius: BorderRadius.circular(10),
         boxShadow: [
           BoxShadow(
@@ -423,15 +298,8 @@ class _HomeDashboardState extends State<HomeDashboard> {
         children: [
           Column(
             children: [
-              Container(
-                width: 10,
-                height: 10,
-                decoration: BoxDecoration(
-                  color: statusColor,
-                  shape: BoxShape.circle,
-                ),
-              ),
-              Container(width: 2, height: 48, color: Colors.grey.shade200),
+              Container(width: 10, height: 10, decoration: BoxDecoration(color: statusColor, shape: BoxShape.circle)),
+              Container(width: 2, height: 48, color: Colors.grey.withOpacity(0.2)),
             ],
           ),
           const SizedBox(width: 12),
@@ -439,21 +307,17 @@ class _HomeDashboardState extends State<HomeDashboard> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  title,
-                  style: const TextStyle(fontWeight: FontWeight.w600),
-                ),
+                Text(title, style: TextStyle(fontWeight: FontWeight.w600, color: textColor)),
                 const SizedBox(height: 6),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(time, style: TextStyle(color: Colors.grey.shade600)),
+                    Text(time, style: TextStyle(color: subTextColor)),
                     Chip(
-                      label: Text(
-                        status,
-                        style: const TextStyle(color: Colors.white),
-                      ),
+                      label: Text(status, style: const TextStyle(color: Colors.white, fontSize: 10)),
                       backgroundColor: statusColor,
+                      padding: EdgeInsets.zero,
+                      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                     ),
                   ],
                 ),
@@ -465,21 +329,17 @@ class _HomeDashboardState extends State<HomeDashboard> {
     );
   }
 
+  // ... (Keep _formatTimeFromBooking, _twoDigits, and _colorForStatus the same as before)
   String _formatTimeFromBooking(Map<String, dynamic> b) {
-    // Try common time fields then fall back to event_date's time component
     final candidates = ['event_time', 'start_time', 'time', 'event_date'];
     for (final k in candidates) {
       if (b.containsKey(k) && b[k] != null) {
         final v = b[k];
         if (v is String) {
-          // If it's a date string, parse and format time
           try {
             final dt = DateTime.parse(v);
             return '${_twoDigits(dt.hour % 12 == 0 ? 12 : dt.hour % 12)}:${_twoDigits(dt.minute)} ${dt.hour >= 12 ? 'PM' : 'AM'}';
-          } catch (_) {
-            // not a date string - show raw
-            return v;
-          }
+          } catch (_) { return v; }
         } else if (v is DateTime) {
           final dt = v;
           return '${_twoDigits(dt.hour % 12 == 0 ? 12 : dt.hour % 12)}:${_twoDigits(dt.minute)} ${dt.hour >= 12 ? 'PM' : 'AM'}';

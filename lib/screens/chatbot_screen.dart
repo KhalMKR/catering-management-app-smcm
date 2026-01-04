@@ -8,11 +8,7 @@ class ChatMessage {
   final bool isUser;
   final DateTime timestamp;
 
-  ChatMessage({
-    required this.text,
-    required this.isUser,
-    required this.timestamp,
-  });
+  ChatMessage({required this.text, required this.isUser, required this.timestamp});
 }
 
 class ChatbotScreen extends StatefulWidget {
@@ -33,11 +29,9 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
   void initState() {
     super.initState();
     _loadLimits();
-    // Add initial greeting
     _messages.add(
       ChatMessage(
-        text:
-            'Hello! I\'m your catering assistant. How can I help you today? I can help with bookings, menu recommendations, and business inquiries.',
+        text: 'Hello! I\'m your catering assistant. How can I help you today?',
         isUser: false,
         timestamp: DateTime.now(),
       ),
@@ -47,26 +41,14 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
   Future<void> _loadLimits() async {
     final limits = await _geminiService.checkLimits();
     if (mounted) {
-      if (limits['bookings_reached'] == true) {
-        _addMessage(
-          'Alert: You have reached the maximum of 2 bookings for today!',
-          false,
-        );
-      }
-      if (limits['pax_reached'] == true) {
-        _addMessage(
-          'Alert: You have reached the maximum of 100 pax for today!',
-          false,
-        );
-      }
+      if (limits['bookings_reached'] == true) _addMessage('Alert: Max bookings reached!', false);
+      if (limits['pax_reached'] == true) _addMessage('Alert: Max pax reached!', false);
     }
   }
 
   void _addMessage(String text, bool isUser) {
     setState(() {
-      _messages.add(
-        ChatMessage(text: text, isUser: isUser, timestamp: DateTime.now()),
-      );
+      _messages.add(ChatMessage(text: text, isUser: isUser, timestamp: DateTime.now()));
     });
     _scrollToBottom();
   }
@@ -85,19 +67,15 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
 
   Future<void> _sendMessage() async {
     if (_messageController.text.isEmpty) return;
-
     final userMessage = _messageController.text;
     _messageController.clear();
-
     _addMessage(userMessage, true);
-
     setState(() => _isLoading = true);
-
     try {
       final response = await _geminiService.chat(userMessage);
       _addMessage(response, false);
     } catch (e) {
-      _addMessage('Error: Unable to get response. Please try again.', false);
+      _addMessage('Error: Unable to get response.', false);
     } finally {
       setState(() => _isLoading = false);
     }
@@ -112,51 +90,35 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // Dynamic Colors
+    final bgColor = Theme.of(context).scaffoldBackgroundColor;
+    final cardColor = Theme.of(context).cardColor;
+    final textColor = Theme.of(context).textTheme.bodyLarge?.color ?? Colors.white;
+    final hintColor = Theme.of(context).textTheme.bodyMedium?.color ?? Colors.grey;
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('Catering Assistant'),
-        backgroundColor: Colors.black,
-        foregroundColor: Colors.white,
-        elevation: 1,
+        // AppBar color from Theme
       ),
-      backgroundColor: Colors.black,
+      backgroundColor: bgColor,
       body: Column(
         children: [
-          // Messages List
           Expanded(
             child: _messages.isEmpty
-                ? const Center(
-                    child: Text(
-                      'Start a conversation',
-                      style: TextStyle(color: Colors.white54),
-                    ),
-                  )
+                ? Center(child: Text('Start a conversation', style: TextStyle(color: hintColor)))
                 : ListView.builder(
                     controller: _scrollController,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 12,
-                    ),
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                     itemCount: _messages.length,
-                    itemBuilder: (context, index) {
-                      final message = _messages[index];
-                      return _buildChatBubble(message);
-                    },
+                    itemBuilder: (context, index) => _buildChatBubble(_messages[index]),
                   ),
           ),
-
-          // Loading indicator
-          if (_isLoading)
-            const Padding(
-              padding: EdgeInsets.all(8.0),
-              child: CircularProgressIndicator(color: AppTheme.primaryGold),
-            ),
-
-          // Input Area
+          if (_isLoading) const Padding(padding: EdgeInsets.all(8.0), child: CircularProgressIndicator(color: AppTheme.primaryGold)),
           Container(
             decoration: BoxDecoration(
-              color: Colors.grey.shade900,
-              border: Border(top: BorderSide(color: Colors.grey.shade800)),
+              color: cardColor, // Dynamic Input Area Background
+              border: Border(top: BorderSide(color: Colors.grey.withOpacity(0.2))),
             ),
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             child: Row(
@@ -164,26 +126,14 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
                 Expanded(
                   child: TextField(
                     controller: _messageController,
-                    style: const TextStyle(color: Colors.white),
+                    style: TextStyle(color: textColor),
                     decoration: InputDecoration(
                       hintText: 'Ask me anything...',
-                      hintStyle: const TextStyle(color: Colors.white54),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(20),
-                        borderSide: BorderSide(color: Colors.grey.shade700),
-                      ),
-                      focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(20),
-                        borderSide: const BorderSide(
-                          color: AppTheme.primaryGold,
-                        ),
-                      ),
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 12,
-                      ),
+                      hintStyle: TextStyle(color: hintColor),
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(20), borderSide: BorderSide.none),
                       filled: true,
-                      fillColor: Colors.grey.shade800,
+                      fillColor: Theme.of(context).canvasColor, // Inner text field color
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                     ),
                     onSubmitted: (_) => _sendMessage(),
                   ),
@@ -192,11 +142,7 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
                 FloatingActionButton(
                   onPressed: _isLoading ? null : _sendMessage,
                   backgroundColor: AppTheme.primaryGold,
-                  disabledElevation: 0,
-                  child: Icon(
-                    Icons.send,
-                    color: _isLoading ? Colors.grey : Colors.black,
-                  ),
+                  child: Icon(Icons.send, color: _isLoading ? Colors.grey : Colors.black),
                 ),
               ],
             ),
@@ -208,66 +154,52 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
 
   Widget _buildChatBubble(ChatMessage message) {
     final isUser = message.isUser;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    
+    // Bot Bubble Color: Dark Grey in DarkMode, Light Grey in LightMode
+    final botBubbleColor = isDark ? Colors.grey[800] : Colors.grey[200];
+    final botTextColor = isDark ? Colors.white : Colors.black;
+
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Row(
-        mainAxisAlignment: isUser
-            ? MainAxisAlignment.end
-            : MainAxisAlignment.start,
+        mainAxisAlignment: isUser ? MainAxisAlignment.end : MainAxisAlignment.start,
         children: [
-          if (!isUser)
+          if (!isUser) ...[
             Container(
-              width: 32,
-              height: 32,
-              decoration: BoxDecoration(
-                color: AppTheme.primaryGold,
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: const Center(
-                child: Text('🤖', style: TextStyle(fontSize: 18)),
-              ),
+              width: 32, height: 32,
+              decoration: BoxDecoration(color: AppTheme.primaryGold, borderRadius: BorderRadius.circular(16)),
+              child: const Center(child: Text('🤖', style: TextStyle(fontSize: 18))),
             ),
-          if (!isUser) const SizedBox(width: 8),
+            const SizedBox(width: 8),
+          ],
           Flexible(
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               decoration: BoxDecoration(
-                color: isUser ? AppTheme.primaryGold : Colors.grey.shade800,
+                color: isUser ? AppTheme.primaryGold : botBubbleColor,
                 borderRadius: BorderRadius.circular(16),
               ),
               child: isUser
-                  ? Text(
-                      message.text,
-                      style: const TextStyle(color: Colors.black, fontSize: 14),
-                    )
+                  ? Text(message.text, style: const TextStyle(color: Colors.black, fontSize: 14))
                   : MarkdownBody(
                       data: message.text,
                       styleSheet: MarkdownStyleSheet(
-                        p: const TextStyle(color: Colors.white, fontSize: 14),
-                        strong: const TextStyle(
-                          color: AppTheme.primaryGold,
-                          fontWeight: FontWeight.bold,
-                        ),
-                        listBullet: const TextStyle(
-                          color: AppTheme.primaryGold,
-                        ),
+                        p: TextStyle(color: botTextColor, fontSize: 14),
+                        strong: const TextStyle(color: AppTheme.primaryGold, fontWeight: FontWeight.bold),
+                        listBullet: const TextStyle(color: AppTheme.primaryGold),
                       ),
                     ),
             ),
           ),
-          if (isUser) const SizedBox(width: 8),
-          if (isUser)
+          if (isUser) ...[
+            const SizedBox(width: 8),
             Container(
-              width: 32,
-              height: 32,
-              decoration: BoxDecoration(
-                color: AppTheme.primaryGold.withOpacity(0.3),
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: const Center(
-                child: Text('👤', style: TextStyle(fontSize: 18)),
-              ),
+              width: 32, height: 32,
+              decoration: BoxDecoration(color: AppTheme.primaryGold.withOpacity(0.3), borderRadius: BorderRadius.circular(16)),
+              child: const Center(child: Text('👤', style: TextStyle(fontSize: 18))),
             ),
+          ],
         ],
       ),
     );

@@ -1,11 +1,7 @@
 import 'package:flutter/material.dart';
 
 /// A reusable statistics card used on the dashboard.
-///
-/// Usage:
-/// ```dart
-/// StatsCard(label: 'Revenue', value: 'RM 8,450', icon: Icons.attach_money)
-/// ```
+/// Now fully supports Dark/Light theme modes.
 class StatsCard extends StatelessWidget {
   final String label;
   final String value;
@@ -22,16 +18,24 @@ class StatsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Dynamic colors based on Theme
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final cardColor = Theme.of(context).cardColor;
+    final textColor = Theme.of(context).textTheme.bodyLarge?.color;
+    final labelColor = Theme.of(context).textTheme.bodyMedium?.color;
+
     return Container(
       constraints: const BoxConstraints(minWidth: 100),
       padding: const EdgeInsets.all(12.0),
       decoration: BoxDecoration(
-        color: Colors.black,
+        color: cardColor, // <--- Dynamic Background
         borderRadius: BorderRadius.circular(12.0),
-        border: Border.all(color: _gold, width: 1.6),
+        // Keep the gold border, maybe thinner in light mode if preferred, 
+        // but 1.6 is fine for signature look.
+        border: Border.all(color: _gold, width: 1.6), 
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.15),
+            color: Colors.black.withOpacity(isDark ? 0.3 : 0.05),
             blurRadius: 6,
             offset: const Offset(0, 3),
           ),
@@ -58,8 +62,8 @@ class StatsCard extends StatelessWidget {
                   children: [
                     Text(
                       value,
-                      style: const TextStyle(
-                        color: Colors.white,
+                      style: TextStyle(
+                        color: textColor, // <--- Dynamic Text
                         fontWeight: FontWeight.w700,
                         fontSize: 16,
                       ),
@@ -68,7 +72,7 @@ class StatsCard extends StatelessWidget {
                     Text(
                       label,
                       style: TextStyle(
-                        color: Colors.white.withOpacity(0.8),
+                        color: labelColor, // <--- Dynamic Label
                         fontSize: 12,
                       ),
                     ),

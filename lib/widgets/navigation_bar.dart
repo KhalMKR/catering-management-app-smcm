@@ -12,7 +12,6 @@ import '../screens/staffs_list.dart';
 
 class MainNavigationBar extends StatefulWidget {
   final int initialIndex;
-
   const MainNavigationBar({super.key, this.initialIndex = 0});
 
   @override
@@ -21,7 +20,6 @@ class MainNavigationBar extends StatefulWidget {
 
 class _MainNavigationBarState extends State<MainNavigationBar> {
   late int _selectedIndex;
-
   late final List<Widget> _screens = [
     const HomeDashboard(),
     const BookingsScreenContent(),
@@ -40,9 +38,7 @@ class _MainNavigationBarState extends State<MainNavigationBar> {
     if (index == 4) {
       _showMoreMenu();
     } else {
-      setState(() {
-        _selectedIndex = index;
-      });
+      setState(() => _selectedIndex = index);
     }
   }
 
@@ -51,9 +47,9 @@ class _MainNavigationBarState extends State<MainNavigationBar> {
       context: context,
       backgroundColor: Colors.transparent,
       builder: (context) => Container(
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        decoration: BoxDecoration(
+          color: Theme.of(context).cardColor, // Dynamic Background
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
         ),
         padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 16),
         child: Column(
@@ -61,62 +57,35 @@ class _MainNavigationBarState extends State<MainNavigationBar> {
           children: [
             Center(
               child: Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: Colors.grey[300],
-                  borderRadius: BorderRadius.circular(2),
-                ),
+                width: 40, height: 4,
+                decoration: BoxDecoration(color: Colors.grey[400], borderRadius: BorderRadius.circular(2)),
               ),
             ),
             const SizedBox(height: 20),
-
             _buildMenuItem(
-              icon: Icons.people,
-              text: "Staff",
+              icon: Icons.people, text: "Staff",
               onTap: () {
                 Navigator.pop(context);
-                Navigator.pushReplacement(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) =>
-                        const MainNavigationBar(initialIndex: 4),
-                  ),
-                );
+                Navigator.pushReplacement(context, MaterialPageRoute(builder: (context) => const MainNavigationBar(initialIndex: 4)));
               },
             ),
             _buildMenuItem(
-              icon: Icons.description,
-              text: "Invoices",
+              icon: Icons.description, text: "Invoices",
               onTap: () {
                 Navigator.pop(context);
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => const DocumentsScreen(),
-                  ),
-                );
+                Navigator.push(context, MaterialPageRoute(builder: (context) => const DocumentsScreen()));
               },
             ),
             _buildMenuItem(
-              icon: Icons.settings,
-              text: "Settings",
+              icon: Icons.settings, text: "Settings",
               onTap: () {
-                Navigator.pop(context); // Close the popup
-                // Navigate to Settings Screen
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => const SettingsScreen(),
-                  ),
-                );
+                Navigator.pop(context);
+                Navigator.push(context, MaterialPageRoute(builder: (context) => const SettingsScreen()));
               },
             ),
             const Divider(),
             _buildMenuItem(
-              icon: Icons.logout,
-              text: "Log Out",
-              isDestructive: true,
+              icon: Icons.logout, text: "Log Out", isDestructive: true,
               onTap: () {
                 Navigator.pop(context);
                 _logout();
@@ -128,38 +97,24 @@ class _MainNavigationBarState extends State<MainNavigationBar> {
     );
   }
 
-  Widget _buildMenuItem({
-    required IconData icon,
-    required String text,
-    required VoidCallback onTap,
-    bool isDestructive = false,
-  }) {
+  Widget _buildMenuItem({required IconData icon, required String text, required VoidCallback onTap, bool isDestructive = false}) {
+    final textColor = Theme.of(context).textTheme.bodyLarge?.color ?? Colors.black;
+    final color = isDestructive ? Colors.red : textColor;
+
     return ListTile(
-      leading: Icon(icon, color: isDestructive ? Colors.red : Colors.black87),
-      title: Text(
-        text,
-        style: TextStyle(
-          color: isDestructive ? Colors.red : Colors.black87,
-          fontWeight: FontWeight.w600,
-        ),
-      ),
+      leading: Icon(icon, color: color),
+      title: Text(text, style: TextStyle(color: color, fontWeight: FontWeight.w600)),
       onTap: onTap,
-      trailing: const Icon(Icons.chevron_right, color: Colors.grey),
+      trailing: Icon(Icons.chevron_right, color: Theme.of(context).iconTheme.color?.withOpacity(0.5)),
     );
   }
 
   Future<void> _logout() async {
     try {
       await authService.value.logOut();
-      if (mounted) {
-        Navigator.of(context).pushNamedAndRemoveUntil('/', (route) => false);
-      }
+      if (mounted) Navigator.of(context).pushNamedAndRemoveUntil('/', (route) => false);
     } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(content: Text('Logout failed')));
-      }
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Logout failed')));
     }
   }
 
@@ -169,34 +124,23 @@ class _MainNavigationBarState extends State<MainNavigationBar> {
       body: _screens[_selectedIndex],
       floatingActionButton: _selectedIndex == 1
           ? FloatingActionButton(
-              onPressed: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => const BookingWizardPage(),
-                  ),
-                );
-              },
-              child: const Icon(Icons.add),
+              onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (context) => const BookingWizardPage())),
+              backgroundColor: AppTheme.primaryGold,
+              child: const Icon(Icons.add, color: Colors.black),
             )
           : null,
       bottomNavigationBar: BottomNavigationBar(
         currentIndex: _selectedIndex,
         onTap: _onItemTapped,
         type: BottomNavigationBarType.fixed,
-        backgroundColor: const Color.fromARGB(255, 32, 31, 26),
-        selectedItemColor: const Color.fromARGB(255, 68, 67, 65),
-        unselectedItemColor: Colors.white54,
+        backgroundColor: Theme.of(context).brightness == Brightness.dark ? Colors.black : Colors.white,
+        selectedItemColor: AppTheme.primaryGold,
+        unselectedItemColor: Theme.of(context).textTheme.bodyMedium?.color,
+        showUnselectedLabels: true,
         items: const [
           BottomNavigationBarItem(icon: Icon(Icons.dashboard), label: 'Home'),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.calendar_today),
-            label: 'Bookings',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.restaurant_menu),
-            label: 'Menu',
-          ),
+          BottomNavigationBarItem(icon: Icon(Icons.calendar_today), label: 'Bookings'),
+          BottomNavigationBarItem(icon: Icon(Icons.restaurant_menu), label: 'Menu'),
           BottomNavigationBarItem(icon: Icon(Icons.people), label: 'Clients'),
           BottomNavigationBarItem(icon: Icon(Icons.more_horiz), label: 'More'),
         ],
