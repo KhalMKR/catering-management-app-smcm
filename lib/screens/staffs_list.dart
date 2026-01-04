@@ -3,13 +3,7 @@ import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 import '../models/staff_model.dart';
 import '../services/database_service.dart';
-import '../services/auth_service.dart';
 import 'add_edit_staff_page.dart';
-import 'home_dashboard.dart';
-import 'bookings_screen.dart';
-import 'menu_catalog.dart';
-import 'client_list.dart';
-import '../widgets/navigation_bar.dart';
 
 // Helper class to combine staff data for easier filtering
 class StaffData {
@@ -42,10 +36,7 @@ class _StaffListState extends State<StaffList> {
   }
 
   Future<void> _loadStaffs() async {
-    setState(() {
-      _isLoading = true;
-    });
-
+    setState(() => _isLoading = true);
     try {
       final staffs = await _databaseService.getStaffs();
       _fullStaffList.clear();
@@ -68,9 +59,7 @@ class _StaffListState extends State<StaffList> {
             backgroundColor: Colors.red,
           ),
         );
-        setState(() {
-          _isLoading = false;
-        });
+        setState(() => _isLoading = false);
       }
     }
   }
@@ -86,17 +75,11 @@ class _StaffListState extends State<StaffList> {
             (data.staff.email?.toLowerCase().contains(query) ?? false);
       }).toList();
     }
-    if (mounted) {
-      setState(() {
-        _filteredStaffs = results;
-      });
-    }
+    if (mounted) setState(() => _filteredStaffs = results);
   }
 
   void _updateFilter(String newFilter) {
-    setState(() {
-      _selectedFilter = newFilter;
-    });
+    setState(() => _selectedFilter = newFilter);
     _filterStaffs();
   }
 
@@ -108,6 +91,13 @@ class _StaffListState extends State<StaffList> {
 
   @override
   Widget build(BuildContext context) {
+    final scaffoldBg = Theme.of(context).scaffoldBackgroundColor;
+    final appBarBg = Theme.of(context).appBarTheme.backgroundColor;
+    final cardColor = Theme.of(context).cardColor;
+    final textColor = Theme.of(context).textTheme.bodyLarge?.color;
+    final subTextColor = Theme.of(context).textTheme.bodyMedium?.color;
+    final chipBgColor = Theme.of(context).canvasColor; 
+
     return Scaffold(
       appBar: AppBar(
         title: const Text(
@@ -118,9 +108,8 @@ class _StaffListState extends State<StaffList> {
             fontSize: 20,
           ),
         ),
-        backgroundColor: Colors.black,
+        backgroundColor: appBarBg, 
         elevation: 0,
-        iconTheme: const IconThemeData(color: Colors.white),
         actions: [
           IconButton(
             icon: const Icon(Icons.refresh, color: AppTheme.primaryGold),
@@ -129,7 +118,7 @@ class _StaffListState extends State<StaffList> {
           ),
         ],
       ),
-      backgroundColor: Colors.black,
+      backgroundColor: scaffoldBg, 
       body: _isLoading
           ? const Center(
               child: CircularProgressIndicator(color: AppTheme.primaryGold),
@@ -141,12 +130,16 @@ class _StaffListState extends State<StaffList> {
                   padding: const EdgeInsets.all(16.0),
                   child: TextField(
                     controller: _searchController,
+                    style: TextStyle(color: textColor),
                     decoration: InputDecoration(
                       hintText: 'Search staffs...',
-                      prefixIcon: const Icon(Icons.search),
+                      hintStyle: TextStyle(color: subTextColor),
+                      prefixIcon: Icon(Icons.search, color: subTextColor),
+                      filled: true,
+                      fillColor: cardColor, 
                       suffixIcon: _searchController.text.isNotEmpty
                           ? IconButton(
-                              icon: const Icon(Icons.clear),
+                              icon: Icon(Icons.clear, color: subTextColor),
                               onPressed: () {
                                 _searchController.clear();
                                 _filterStaffs();
@@ -155,6 +148,7 @@ class _StaffListState extends State<StaffList> {
                           : null,
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
+                        borderSide: BorderSide.none,
                       ),
                     ),
                   ),
@@ -170,13 +164,20 @@ class _StaffListState extends State<StaffList> {
                           (filter) => Padding(
                             padding: const EdgeInsets.only(right: 8.0),
                             child: FilterChip(
-                              label: Text(filter),
+                              label: Text(
+                                filter,
+                                style: TextStyle(
+                                  color: _selectedFilter == filter
+                                      ? Colors.black
+                                      : textColor,
+                                ),
+                              ),
                               selected: _selectedFilter == filter,
                               onSelected: (_) => _updateFilter(filter),
-                              backgroundColor: Colors.grey[200],
-                              selectedColor: AppTheme.primaryGold.withOpacity(
-                                0.3,
-                              ),
+                              backgroundColor: chipBgColor,
+                              selectedColor: AppTheme.primaryGold,
+                              checkmarkColor: Colors.black,
+                              side: BorderSide.none,
                             ),
                           ),
                         )
@@ -196,14 +197,14 @@ class _StaffListState extends State<StaffList> {
                               Icon(
                                 Icons.group,
                                 size: 80,
-                                color: Colors.grey[400],
+                                color: Theme.of(context).disabledColor,
                               ),
                               const SizedBox(height: 16),
                               Text(
                                 'No staffs found',
                                 style: TextStyle(
                                   fontSize: 18,
-                                  color: Colors.grey[600],
+                                  color: subTextColor,
                                   fontWeight: FontWeight.w500,
                                 ),
                               ),
@@ -218,49 +219,80 @@ class _StaffListState extends State<StaffList> {
                             final staff = staffData.staff;
 
                             return Card(
+                              color: cardColor, 
                               margin: const EdgeInsets.only(bottom: 12.0),
                               child: ListTile(
                                 leading: CircleAvatar(
                                   backgroundColor: AppTheme.primaryGold,
                                   child: Text(
-                                    staff.name[0].toUpperCase(),
-                                    style: const TextStyle(color: Colors.white),
+                                    staff.name.isNotEmpty
+                                        ? staff.name[0].toUpperCase()
+                                        : '?',
+                                    style: const TextStyle(color: Colors.black),
                                   ),
                                 ),
                                 title: Text(
                                   staff.name,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontWeight: FontWeight.bold,
+                                    color: textColor, 
                                   ),
                                 ),
                                 subtitle: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Text(staff.phoneNo),
+                                    Text(
+                                      staff.phoneNo,
+                                      style: TextStyle(color: subTextColor),
+                                    ),
                                     if (staff.email != null)
-                                      Text('Email: ${staff.email}'),
+                                      Text(
+                                        'Email: ${staff.email}',
+                                        style: TextStyle(color: subTextColor),
+                                      ),
                                   ],
                                 ),
                                 trailing: PopupMenuButton(
+                                  icon: Icon(
+                                    Icons.more_vert,
+                                    color: subTextColor,
+                                  ),
+                                  color: cardColor,
                                   itemBuilder: (context) => [
                                     PopupMenuItem(
-                                      child: const Text('Edit'),
+                                      child: Text(
+                                        'Edit',
+                                        style: TextStyle(color: textColor),
+                                      ),
                                       onTap: () {
-                                        Navigator.push(
-                                          context,
-                                          MaterialPageRoute(
-                                            builder: (context) =>
-                                                AddEditStaffPage(staff: staff),
-                                          ),
-                                        ).then((_) => _loadStaffs());
+                                        // Slight delay to allow popup to close before navigating
+                                        Future.delayed(
+                                          const Duration(milliseconds: 10),
+                                          () {
+                                            Navigator.push(
+                                              context,
+                                              MaterialPageRoute(
+                                                builder: (context) =>
+                                                    AddEditStaffPage(
+                                                        staff: staff),
+                                              ),
+                                            ).then((_) => _loadStaffs());
+                                          },
+                                        );
                                       },
                                     ),
                                     PopupMenuItem(
-                                      child: const Text('Delete'),
+                                      child: const Text(
+                                        'Delete',
+                                        style: TextStyle(color: Colors.red),
+                                      ),
                                       onTap: () {
-                                        _showDeleteConfirmation(
-                                          context,
-                                          staff.id,
+                                        Future.delayed(
+                                          const Duration(milliseconds: 10),
+                                          () {
+                                            _showDeleteConfirmation(
+                                                context, staff.id);
+                                          },
                                         );
                                       },
                                     ),
@@ -290,24 +322,29 @@ class _StaffListState extends State<StaffList> {
           ).then((_) => _loadStaffs());
         },
         backgroundColor: AppTheme.primaryGold,
-        child: const Icon(Icons.add),
+        child: const Icon(Icons.add, color: Colors.black),
       ),
-      bottomNavigationBar: null,
     );
   }
 
   void _showDeleteConfirmation(BuildContext context, String staffId) {
+    final cardColor = Theme.of(context).cardColor;
+    final textColor = Theme.of(context).textTheme.bodyLarge?.color;
+    final subTextColor = Theme.of(context).textTheme.bodyMedium?.color;
+
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Delete Staff'),
-        content: const Text(
+        backgroundColor: cardColor,
+        title: Text('Delete Staff', style: TextStyle(color: textColor)),
+        content: Text(
           'Are you sure you want to delete this staff member?',
+          style: TextStyle(color: subTextColor),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
+            child: Text('Cancel', style: TextStyle(color: subTextColor)),
           ),
           TextButton(
             onPressed: () async {
