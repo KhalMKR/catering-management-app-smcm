@@ -48,7 +48,7 @@ class _MainNavigationBarState extends State<MainNavigationBar> {
       backgroundColor: Colors.transparent,
       builder: (context) => Container(
         decoration: BoxDecoration(
-          color: Theme.of(context).cardColor, // Dynamic Background
+          color: Theme.of(context).cardColor, 
           borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
         ),
         padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 16),

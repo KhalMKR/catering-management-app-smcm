@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 
-/// A reusable statistics card used on the dashboard.
-/// Now fully supports Dark/Light theme modes.
 class StatsCard extends StatelessWidget {
   final String label;
   final String value;
@@ -18,7 +16,6 @@ class StatsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Dynamic colors based on Theme
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final cardColor = Theme.of(context).cardColor;
     final textColor = Theme.of(context).textTheme.bodyLarge?.color;
@@ -28,10 +25,8 @@ class StatsCard extends StatelessWidget {
       constraints: const BoxConstraints(minWidth: 100),
       padding: const EdgeInsets.all(12.0),
       decoration: BoxDecoration(
-        color: cardColor, // <--- Dynamic Background
+        color: cardColor, 
         borderRadius: BorderRadius.circular(12.0),
-        // Keep the gold border, maybe thinner in light mode if preferred, 
-        // but 1.6 is fine for signature look.
         border: Border.all(color: _gold, width: 1.6), 
         boxShadow: [
           BoxShadow(
@@ -63,7 +58,7 @@ class StatsCard extends StatelessWidget {
                     Text(
                       value,
                       style: TextStyle(
-                        color: textColor, // <--- Dynamic Text
+                        color: textColor, 
                         fontWeight: FontWeight.w700,
                         fontSize: 16,
                       ),
@@ -72,7 +67,7 @@ class StatsCard extends StatelessWidget {
                     Text(
                       label,
                       style: TextStyle(
-                        color: labelColor, // <--- Dynamic Label
+                        color: labelColor, 
                         fontSize: 12,
                       ),
                     ),

@@ -123,7 +123,7 @@ class _HomeDashboardState extends State<HomeDashboard> {
         _todaySchedule = todayList;
       });
     } catch (e) {
-      // ignore
+
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -131,7 +131,6 @@ class _HomeDashboardState extends State<HomeDashboard> {
 
   @override
   Widget build(BuildContext context) {
-    // Dynamic Theme Variables
     final scaffoldBg = Theme.of(context).scaffoldBackgroundColor;
     final appBarBg = Theme.of(context).appBarTheme.backgroundColor;
     final cardColor = Theme.of(context).cardColor;
@@ -140,9 +139,9 @@ class _HomeDashboardState extends State<HomeDashboard> {
 
     return Scaffold(
       resizeToAvoidBottomInset: false,
-      backgroundColor: scaffoldBg, // <--- Dynamic Background
+      backgroundColor: scaffoldBg, 
       appBar: AppBar(
-        backgroundColor: appBarBg, // <--- Dynamic AppBar
+        backgroundColor: appBarBg, 
         title: Builder(
           builder: (context) {
             final userId = authService.value.currentUser?.uid;
@@ -213,9 +212,8 @@ class _HomeDashboardState extends State<HomeDashboard> {
             ),
             const SizedBox(height: 20),
             
-            // "Today's Schedule" Card
             Card(
-              color: cardColor, // <--- Dynamic Card Background
+              color: cardColor, 
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.0)),
               elevation: 2,
               child: Padding(
@@ -276,7 +274,6 @@ class _HomeDashboardState extends State<HomeDashboard> {
   }
 
   Widget _buildScheduleTile(String title, String time, String status, Color statusColor) {
-    // Inner tile color: Slightly different from card color to pop out, or just canvasColor
     final tileColor = Theme.of(context).canvasColor; 
     final textColor = Theme.of(context).textTheme.bodyLarge?.color;
     final subTextColor = Theme.of(context).textTheme.bodyMedium?.color;
@@ -284,7 +281,7 @@ class _HomeDashboardState extends State<HomeDashboard> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
       decoration: BoxDecoration(
-        color: tileColor, // <--- Dynamic Tile Background
+        color: tileColor, 
         borderRadius: BorderRadius.circular(10),
         boxShadow: [
           BoxShadow(
@@ -329,7 +326,6 @@ class _HomeDashboardState extends State<HomeDashboard> {
     );
   }
 
-  // ... (Keep _formatTimeFromBooking, _twoDigits, and _colorForStatus the same as before)
   String _formatTimeFromBooking(Map<String, dynamic> b) {
     final candidates = ['event_time', 'start_time', 'time', 'event_date'];
     for (final k in candidates) {

@@ -35,7 +35,6 @@ class _MenuCatalogState extends State<MenuCatalog> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Menu Catalog'),
-        // Auto-themed AppBar (removed hardcoded black)
       ),
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: FutureBuilder<List<MenuItem>>(
@@ -83,7 +82,6 @@ class _MenuCatalogState extends State<MenuCatalog> {
     );
   }
 
-  // Updated Add Dialog with Auto-Refresh
   void _showAddFoodDialog() {
     final TextEditingController nameController = TextEditingController();
     final TextEditingController costPriceController = TextEditingController();
@@ -116,7 +114,6 @@ class _MenuCatalogState extends State<MenuCatalog> {
                   _buildTextField("Description", descriptionController),
                   const SizedBox(height: 16),
                   _buildDropdown("Category", _categories, selectedCategory, (v) => setState(() => selectedCategory = v)),
-                  // ... (Add other dropdowns similarly if needed)
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
@@ -145,8 +142,8 @@ class _MenuCatalogState extends State<MenuCatalog> {
                     );
                     
                     if (mounted) {
-                      Navigator.pop(context); // Close dialog
-                      _refreshMenu(); // <--- REFRESH CALLED HERE
+                      Navigator.pop(context); 
+                      _refreshMenu(); 
                       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Item Added!"), backgroundColor: Colors.green));
                     }
                   } catch (e) {
@@ -162,13 +159,8 @@ class _MenuCatalogState extends State<MenuCatalog> {
     );
   }
 
-  // Helper for edit dialog (also includes refresh)
   void _showEditDialog(MenuItem foodItem) {
-     // ... (Initialize controllers as before) ...
-     // For brevity, ensuring the Save button calls _refreshMenu() at the end:
-     // await _databaseService.updateMenuItem(...);
-     // Navigator.pop(context);
-     // _refreshMenu();
+
   }
 
   Widget _buildTextField(String label, TextEditingController controller, {bool isNumber = false}) {

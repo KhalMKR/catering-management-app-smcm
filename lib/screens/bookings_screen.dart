@@ -71,7 +71,7 @@ class _BookingsScreenContentState extends State<BookingsScreenContent> {
            double price = 0.0;
            final menuId = item['menu_items_id']?.toString();
            final customName = item['custom_item_name']?.toString().trim().toLowerCase();
-           final qty = _safeDouble(item['quantity']); // Safely handle quantity too
+           final qty = _safeDouble(item['quantity']); 
 
            if (menuId != null && priceMap.containsKey(menuId)) {
              price = priceMap[menuId]!;
@@ -99,7 +99,6 @@ class _BookingsScreenContentState extends State<BookingsScreenContent> {
 
   @override
   Widget build(BuildContext context) {
-    // Dynamic Theme Colors
     final scaffoldBg = Theme.of(context).scaffoldBackgroundColor;
     final cardColor = Theme.of(context).cardColor;
     final textColor = Theme.of(context).textTheme.bodyLarge?.color;

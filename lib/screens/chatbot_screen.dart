@@ -90,7 +90,6 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
 
   @override
   Widget build(BuildContext context) {
-    // Dynamic Colors
     final bgColor = Theme.of(context).scaffoldBackgroundColor;
     final cardColor = Theme.of(context).cardColor;
     final textColor = Theme.of(context).textTheme.bodyLarge?.color ?? Colors.white;
@@ -99,7 +98,6 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Catering Assistant'),
-        // AppBar color from Theme
       ),
       backgroundColor: bgColor,
       body: Column(
@@ -117,7 +115,7 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
           if (_isLoading) const Padding(padding: EdgeInsets.all(8.0), child: CircularProgressIndicator(color: AppTheme.primaryGold)),
           Container(
             decoration: BoxDecoration(
-              color: cardColor, // Dynamic Input Area Background
+              color: cardColor, 
               border: Border(top: BorderSide(color: Colors.grey.withOpacity(0.2))),
             ),
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -132,7 +130,7 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
                       hintStyle: TextStyle(color: hintColor),
                       border: OutlineInputBorder(borderRadius: BorderRadius.circular(20), borderSide: BorderSide.none),
                       filled: true,
-                      fillColor: Theme.of(context).canvasColor, // Inner text field color
+                      fillColor: Theme.of(context).canvasColor,
                       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                     ),
                     onSubmitted: (_) => _sendMessage(),
@@ -156,7 +154,6 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
     final isUser = message.isUser;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     
-    // Bot Bubble Color: Dark Grey in DarkMode, Light Grey in LightMode
     final botBubbleColor = isDark ? Colors.grey[800] : Colors.grey[200];
     final botTextColor = isDark ? Colors.white : Colors.black;
 
