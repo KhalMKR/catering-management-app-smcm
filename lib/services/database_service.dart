@@ -278,6 +278,36 @@ class DatabaseService {
     }
   }
 
+  // Delete a menu item by id
+  // Delete a menu item by id.
+  // If the item is referenced in booking_items, mark it unavailable instead.
+  // Returns true if deleted, false if marked unavailable.
+  Future<bool> deleteMenuItem(String id) async {
+    try {
+      final refs = await _db
+          .from('booking_items')
+          .select('id')
+          .eq('menu_items_id', id)
+          .limit(1);
+
+      if (refs is List && refs.isNotEmpty) {
+        await _db
+            .from('menu_items')
+            .update({'is_available': false})
+            .eq('id', id);
+        logger.w("Menu item $id referenced; marked unavailable instead");
+        return false;
+      }
+
+      await _db.from('menu_items').delete().eq('id', id);
+      logger.i("Deleted menu item: $id");
+      return true;
+    } catch (e) {
+      logger.e("Error deleting menu item", error: e);
+      rethrow;
+    }
+  }
+
   // --- BOOKING LOGIC ---
   Future<List<Booking>> getBookings() async {
     try {
