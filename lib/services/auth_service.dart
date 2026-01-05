@@ -34,6 +34,9 @@ class AuthService {
       password: password,
     );
 
+    // Update display name in Firebase immediately
+    await userCredential.user!.updateDisplayName(username);
+
     try {
       await SupabaseService.client.from('users').insert({
         'user_id': userCredential.user!.uid,
@@ -68,7 +71,23 @@ class AuthService {
   }
 
   Future<void> updateUsername({required String username}) async {
-    await currentUser!.updateDisplayName(username);
+    try {
+      // 1. Update Firebase Auth (Updates the current session)
+      await currentUser!.updateDisplayName(username);
+      
+      // 2. Update Supabase Database (Updates the text shown on Dashboard)
+      await SupabaseService.client
+          .from('users')
+          .update({'full_name': username})
+          .eq('user_id', currentUser!.uid);
+          
+      // 3. Force refresh the user object locally to reflect changes immediately
+      await currentUser!.reload(); 
+      
+    } catch (e) {
+      print("Error updating username: $e");
+      rethrow;
+    }
   }
 
   Future<void> deleteUser({
@@ -99,7 +118,6 @@ class AuthService {
 
   Future<UserCredential?> signInWithGoogle() async {
     try {
-      // Trigger the Google Authentication flow
       print('Starting Google Sign-In...');
       final GoogleSignInAccount? googleUser = await GoogleSignIn().signIn();
 
@@ -108,26 +126,18 @@ class AuthService {
         return null;
       }
 
-      print('Google user: ${googleUser.email}');
-
-      // Obtain the auth details
       final GoogleSignInAuthentication googleAuth =
           await googleUser.authentication;
 
-      print('Got Google auth tokens');
-
-      // Create a new credential
       final credential = GoogleAuthProvider.credential(
         accessToken: googleAuth.accessToken,
         idToken: googleAuth.idToken,
       );
 
-      // Sign in to Firebase
       print('Signing in to Firebase...');
       final userCredential = await _auth.signInWithCredential(credential);
       print('Firebase sign-in successful: ${userCredential.user?.email}');
 
-      // Create user in Supabase if not exists
       if (userCredential.user != null) {
         try {
           await SupabaseService.client.from('users').insert({
@@ -135,7 +145,6 @@ class AuthService {
             'full_name': userCredential.user!.displayName ?? 'Google User',
           }).select();
         } catch (e) {
-          // User might already exist, ignore
           print('Supabase insert error (might already exist): $e');
         }
       }
@@ -143,7 +152,7 @@ class AuthService {
       return userCredential;
     } catch (e) {
       print("Google Sign-In Error: $e");
-      rethrow; // Re-throw so the caller can see the actual error
+      rethrow; 
     }
   }
 
@@ -157,7 +166,6 @@ class AuthService {
         );
         final userCredential = await _auth.signInWithCredential(credential);
 
-        // Create user in Supabase if not exists
         if (userCredential.user != null) {
           try {
             await SupabaseService.client.from('users').insert({
