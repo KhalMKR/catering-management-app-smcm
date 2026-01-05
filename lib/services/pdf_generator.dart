@@ -25,7 +25,6 @@ class PdfGenerator {
       final price = itemPrices[item.menuItemsId] ?? 0.0;
       totalAmount += price * item.quantity;
     }
-    // Fallback if calculation yields 0
     if (totalAmount == 0) totalAmount = booking.totalPrice;
 
     pdf.addPage(
@@ -35,7 +34,9 @@ class PdfGenerator {
           // Header
           pw.Row(
             mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+            crossAxisAlignment: pw.CrossAxisAlignment.start,
             children: [
+
               pw.Column(
                 crossAxisAlignment: pw.CrossAxisAlignment.start,
                 children: [
@@ -49,20 +50,28 @@ class PdfGenerator {
                       style: const pw.TextStyle(fontSize: 12)),
                 ],
               ),
-              pw.Column(
-                crossAxisAlignment: pw.CrossAxisAlignment.end,
-                children: [
-                  pw.Text("Chung.Co Catering",
-                      style: pw.TextStyle(fontWeight: pw.FontWeight.bold)),
-                  pw.Text("Rumah Abu Zhar Test Khalish"),
-                  pw.Text("98430, Kuching,Sarawak"),
-                ],
+
+              pw.ConstrainedBox(
+                constraints: const pw.BoxConstraints(maxWidth: 250), 
+                child: pw.Column(
+                  crossAxisAlignment: pw.CrossAxisAlignment.end,
+                  children: [
+                    pw.Text("Chung.Co Catering",
+                        style: pw.TextStyle(fontWeight: pw.FontWeight.bold)),
+                    pw.Text(client.name, textAlign: pw.TextAlign.right),
+                    pw.Text(
+                      client.address ?? "No Address Provided",
+                      textAlign: pw.TextAlign.right,
+                      style: const pw.TextStyle(fontSize: 10),
+                    ),
+                  ],
+                ),
               ),
             ],
           ),
           pw.SizedBox(height: 20),
 
-          // Client Info & Date
+
           pw.Container(
             padding: const pw.EdgeInsets.all(10),
             decoration: pw.BoxDecoration(
@@ -71,18 +80,26 @@ class PdfGenerator {
             ),
             child: pw.Row(
               mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+              crossAxisAlignment: pw.CrossAxisAlignment.start,
               children: [
-                pw.Column(
-                  crossAxisAlignment: pw.CrossAxisAlignment.start,
-                  children: [
-                    pw.Text("Bill To:",
-                        style: pw.TextStyle(
-                            fontSize: 10, color: PdfColors.grey700)),
-                    pw.Text(client.name,
-                        style: pw.TextStyle(fontWeight: pw.FontWeight.bold)),
-                    pw.Text(client.phoneNo),
-                  ],
+
+                pw.Expanded(
+                  child: pw.Column(
+                    crossAxisAlignment: pw.CrossAxisAlignment.start,
+                    children: [
+                      pw.Text("Bill To:",
+                          style: pw.TextStyle(
+                              fontSize: 10, color: PdfColors.grey700)),
+                      pw.Text(client.name,
+                          style: pw.TextStyle(fontWeight: pw.FontWeight.bold)),
+                      pw.Text(client.phoneNo),
+                      if (client.address != null)
+                        pw.Text(client.address!, style: const pw.TextStyle(fontSize: 10)),
+                    ],
+                  ),
                 ),
+
+                pw.SizedBox(width: 20), 
                 pw.Column(
                   crossAxisAlignment: pw.CrossAxisAlignment.end,
                   children: [
@@ -129,7 +146,6 @@ class PdfGenerator {
                 final price = itemPrices[item.menuItemsId] ?? 0.0;
                 final lineTotal = price * item.quantity;
 
-                // Name Resolution
                 String displayName = item.customItemName ?? '';
                 if (displayName.isEmpty || displayName == 'Unknown Item') {
                   displayName = itemNames[item.menuItemsId] ?? "Unknown Item";
@@ -180,13 +196,11 @@ class PdfGenerator {
       ),
     );
 
-    // Save Logic
     final output = await getApplicationDocumentsDirectory();
     final fileName = "${isReceipt ? 'receipt' : 'invoice'}_${booking.id}.pdf";
     final file = File("${output.path}/$fileName");
     await file.writeAsBytes(await pdf.save());
 
-    // Open Logic
     await OpenFile.open(file.path);
   }
 }
