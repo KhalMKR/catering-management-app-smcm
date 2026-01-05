@@ -242,11 +242,7 @@ class _HomeDashboardState extends State<HomeDashboard> {
                 ),
             ],
           ),
-          IconButton(
-            icon: const Icon(Icons.logout, color: AppTheme.primaryGold),
-            onPressed: () => _logout(context),
-            tooltip: 'Logout',
-          ),
+
         ],
       ),
       body: Padding(
