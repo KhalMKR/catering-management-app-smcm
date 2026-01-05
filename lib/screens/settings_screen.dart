@@ -2,7 +2,7 @@
 
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
-import '../services/theme_service.dart'; // Required for theme switching
+import '../services/theme_service.dart'; 
 import '../services/auth_service.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -15,13 +15,12 @@ class SettingsScreen extends StatefulWidget {
 class _SettingsScreenState extends State<SettingsScreen> {
   bool _notificationsEnabled = true;
 
-  // 1. EDIT PROFILE LOGIC (With Dynamic Colors)
+  // 1. EDIT PROFILE LOGIC 
   void _showEditProfileDialog() {
     final TextEditingController nameController = TextEditingController(
       text: authService.value.currentUser?.displayName ?? '',
     );
     
-    // Grab theme colors
     final cardColor = Theme.of(context).cardColor;
     final textColor = Theme.of(context).textTheme.bodyLarge?.color;
     final hintColor = Theme.of(context).textTheme.bodyMedium?.color;
@@ -51,7 +50,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               if (nameController.text.isNotEmpty) {
                 await authService.value.updateUsername(username: nameController.text);
                 if (mounted) Navigator.pop(context);
-                setState(() {}); // Refresh UI to show new name
+                setState(() {}); 
               }
             },
             child: const Text("Save", style: TextStyle(color: AppTheme.primaryGold)),
@@ -62,7 +61,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
 
-  // 3. DELETE ACCOUNT LOGIC
+  // 2. DELETE ACCOUNT LOGIC
   Future<void> _handleDeleteAccount() async {
     final confirm = await _showConfirmationDialog(
       title: "Delete Account",
@@ -73,8 +72,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
     if (confirm == true) {
       try {
-         // In a real app, you might need to re-authenticate the user first.
-         // For now, we assume the user is logged in.
          ScaffoldMessenger.of(context).showSnackBar(
            const SnackBar(content: Text("Please contact support to delete account for safety.")),
          );
@@ -116,17 +113,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    // 4. RESTORED THEME LISTENER
     return ValueListenableBuilder<ThemeMode>(
       valueListenable: ThemeService.themeMode,
       builder: (context, currentMode, _) {
         final bool isDark = currentMode == ThemeMode.dark;
         
-        // Dynamic Text Colors
         final textColor = Theme.of(context).textTheme.bodyLarge?.color;
         final subTextColor = Theme.of(context).textTheme.bodyMedium?.color;
 
-        // Get current user details
         final user = authService.value.currentUser;
         final displayName = user?.displayName ?? "User";
         final email = user?.email ?? "No Email";
@@ -135,12 +129,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
           appBar: AppBar(
             title: const Text("Settings"),
             centerTitle: false,
-            // AppBar color is handled by Theme now
           ),
           body: ListView(
             padding: const EdgeInsets.all(16.0),
             children: [
-              // PROFILE HEADER (Clickable)
+              // PROFILE HEADER 
               GestureDetector(
                 onTap: _showEditProfileDialog,
                 child: Row(
@@ -193,7 +186,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 trailing: Switch(
                   value: isDark,
                   activeColor: AppTheme.primaryGold,
-                  // 5. RESTORED THEME TOGGLE
                   onChanged: (value) => ThemeService.toggleTheme(value),
                 ),
               ),
@@ -249,7 +241,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       child: Text(
         title,
         style: TextStyle(
-          color: Theme.of(context).textTheme.bodyMedium?.color, // Dynamic Header Color
+          color: Theme.of(context).textTheme.bodyMedium?.color, 
           fontSize: 14,
           fontWeight: FontWeight.bold,
         ),
@@ -266,7 +258,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     required Widget trailing,
     VoidCallback? onTap,
   }) {
-    // Dynamic Tile Colors
+
     final cardColor = Theme.of(context).cardColor;
     final textColor = Theme.of(context).textTheme.bodyLarge?.color;
     final subTextColor = Theme.of(context).textTheme.bodyMedium?.color;
@@ -274,7 +266,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
-        color: cardColor, // Dynamic Background
+        color: cardColor, 
         borderRadius: BorderRadius.circular(12),
       ),
       child: ListTile(
