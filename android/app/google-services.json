@@ -14,6 +14,14 @@
       },
       "oauth_client": [
         {
+          "client_id": "1061160602364-pnudeqi2hsr4do6gl14u6749drfken34.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.catering_management_app",
+            "certificate_hash": "1fa57ee9ea9ed3c95860f037f41854081804d327"
+          }
+        },
+        {
           "client_id": "1061160602364-cer60i1l6lddt3ho88iildh8c8mf22j0.apps.googleusercontent.com",
           "client_type": 3
         }

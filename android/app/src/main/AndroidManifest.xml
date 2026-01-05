@@ -49,6 +49,9 @@
         </intent>
     </queries>
 
+    <!-- Internet permission for Firebase, Google Sign-In, Facebook Auth -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    
     <!-- Image picker permissions -->
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
     <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
