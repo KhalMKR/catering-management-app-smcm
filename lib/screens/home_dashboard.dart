@@ -5,6 +5,7 @@ import '../services/notify_service.dart';
 import '../services/supabase_service.dart';
 import 'booking_wizard.dart';
 import 'chatbot_screen.dart';
+import 'notifications_page.dart';
 import '../theme/app_theme.dart';
 
 class HomeDashboard extends StatefulWidget {
@@ -198,7 +199,17 @@ class _HomeDashboardState extends State<HomeDashboard> {
                   Icons.notifications,
                   color: AppTheme.primaryGold,
                 ),
-                onPressed: () => _notifyService.markAllRead(),
+                onPressed: () {
+                  Navigator.of(context)
+                      .push(
+                        MaterialPageRoute(
+                          builder: (context) => const NotificationsPage(),
+                        ),
+                      )
+                      .then((_) {
+                        setState(() {});
+                      });
+                },
                 tooltip: 'Notifications',
               ),
               if (_notifyService.unreadCount > 0)
@@ -229,7 +240,6 @@ class _HomeDashboardState extends State<HomeDashboard> {
                 ),
             ],
           ),
-
         ],
       ),
       body: Padding(

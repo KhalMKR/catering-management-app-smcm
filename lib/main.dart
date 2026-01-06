@@ -32,11 +32,8 @@ void main() async {
   // Check for today's bookings on app start
   await notificationService.checkAndNotifyTodayBookings();
 
-  // Initialize daily background check for bookings
-  await notificationService.initializeDailyBookingCheck();
-
-  // Initialize weekly booking check (runs on Mondays)
-  await notificationService.initializeWeeklyBookingCheck();
+  // Initialize background service for periodic booking checks (every 15 minutes)
+  await notificationService.initializeBackgroundService();
 
   final logger = Logger(
     printer: PrettyPrinter(methodCount: 0, colors: true, printEmojis: true),

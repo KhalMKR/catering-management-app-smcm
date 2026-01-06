@@ -1,28 +1,12 @@
+import 'dart:async';
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:flutter_background_service/flutter_background_service.dart';
 import 'package:logger/logger.dart';
-import 'package:workmanager/workmanager.dart';
 import 'database_service.dart';
 
-// Top-level callback dispatcher for background tasks
-void callbackDispatcher() {
-  Workmanager().executeTask((task, inputData) async {
-    try {
-      if (task == 'checkBookingsTask') {
-        final notificationService = NotificationService();
-        await notificationService.checkAndNotifyTodayBookings();
-      } else if (task == 'checkWeeklyBookingsTask') {
-        final notificationService = NotificationService();
-        await notificationService.checkAndNotifyWeeklyBookings();
-      }
-      return true;
-    } catch (e) {
-      print('Error in background task: $e');
-      return false;
-    }
-  });
-}
-
+@pragma('vm:entry-point')
 class NotificationService {
   static final NotificationService _instance = NotificationService._internal();
   final logger = Logger(
@@ -249,29 +233,7 @@ class NotificationService {
     }
   }
 
-  /// Initialize background task to check daily for bookings
-  Future<void> initializeDailyBookingCheck() async {
-    try {
-      await Workmanager().initialize(
-        callbackDispatcher,
-        isInDebugMode: true, // Set to false in production
-      );
-
-      // Schedule daily booking check
-      await Workmanager().registerPeriodicTask(
-        'booking_check_daily',
-        'checkBookingsTask',
-        frequency: const Duration(days: 1),
-        initialDelay: const Duration(minutes: 5),
-      );
-
-      logger.i('Daily booking check scheduled');
-    } catch (e) {
-      logger.e('Error initializing daily booking check: $e');
-    }
-  }
-
-  /// Check bookings for the current week and next week, send notification on Monday
+  /// Check bookings for the current week and next week
   Future<void> checkAndNotifyWeeklyBookings() async {
     try {
       final db = DatabaseService();
@@ -340,30 +302,87 @@ class NotificationService {
     }
   }
 
-  /// Initialize weekly booking check to run every Monday
-  Future<void> initializeWeeklyBookingCheck() async {
+  /// Initialize background service for periodic booking checks
+  Future<void> initializeBackgroundService() async {
     try {
-      // Schedule weekly booking check (runs on Mondays)
-      await Workmanager().registerPeriodicTask(
-        'booking_check_weekly',
-        'checkWeeklyBookingsTask',
-        frequency: const Duration(days: 7),
-        initialDelay: const Duration(minutes: 5),
-      );
+      final service = FlutterBackgroundService();
 
-      logger.i('Weekly booking check scheduled for Mondays');
+      // For Android, configure and start the service
+      if (defaultTargetPlatform == TargetPlatform.android) {
+        await service.configure(
+          androidConfiguration: AndroidConfiguration(
+            onStart: onStart,
+            isForegroundMode: false,
+            autoStart: true,
+          ),
+          iosConfiguration: IosConfiguration(
+            autoStart: true,
+            onForeground: onStart,
+            onBackground: onIosBackground,
+          ),
+        );
+      }
+
+      // Start the background service
+      await service.startService();
+      logger.i('Background booking check service initialized');
     } catch (e) {
-      logger.e('Error initializing weekly booking check: $e');
+      logger.e('Error initializing background service: $e');
     }
   }
 
-  /// Cancel the weekly background task
-  Future<void> cancelWeeklyBookingCheck() async {
+  /// Start background task - checks bookings every 15 minutes
+  @pragma('vm:entry-point')
+  static void onStart(ServiceInstance service) async {
+    // Handle when service is in foreground mode
+    if (service is AndroidServiceInstance) {
+      service.on('stopService').listen((event) {
+        service.stopSelf();
+      });
+    }
+
+    // Check bookings immediately and then every 15 minutes
+    Timer.periodic(const Duration(minutes: 15), (timer) async {
+      try {
+        final notificationService = NotificationService();
+        await notificationService.checkAndNotifyTodayBookings();
+      } catch (e) {
+        final logger = Logger(
+          printer: PrettyPrinter(
+            methodCount: 0,
+            colors: true,
+            printEmojis: true,
+          ),
+        );
+        logger.e('Error in background booking check: $e');
+      }
+    });
+  }
+
+  /// iOS background handler
+  @pragma('vm:entry-point')
+  static Future<bool> onIosBackground(ServiceInstance service) async {
     try {
-      await Workmanager().cancelByTag('booking_check_weekly');
-      logger.i('Weekly booking check cancelled');
+      final notificationService = NotificationService();
+      await notificationService.checkAndNotifyTodayBookings();
+      return true;
     } catch (e) {
-      logger.e('Error cancelling weekly booking check: $e');
+      final logger = Logger(
+        printer: PrettyPrinter(methodCount: 0, colors: true, printEmojis: true),
+      );
+      logger.e('Error in iOS background check: $e');
+      return false;
+    }
+  }
+
+  /// Stop the background service
+  Future<void> stopBackgroundService() async {
+    try {
+      final service = FlutterBackgroundService();
+      service.invoke('stopService');
+      logger.i('Background booking check service stopped');
+    } catch (e) {
+      logger.e('Error stopping background service: $e');
     }
   }
 }

@@ -55,6 +55,10 @@
     <!-- Push Notification permissions -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     
+    <!-- Background service permissions -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    
     <!-- Image picker permissions -->
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
     <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
