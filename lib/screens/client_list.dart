@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 import '../models/client_model.dart';
 import '../services/database_service.dart';
+import '../services/contact_sync_service.dart';
 import 'add_edit_client_page.dart';
 import 'order_history_page.dart';
 
@@ -26,6 +27,7 @@ class _ClientListState extends State<ClientList> {
   final TextEditingController _searchController = TextEditingController();
   String _selectedFilter = 'All Clients';
   final _databaseService = DatabaseService();
+  final _contactSyncService = ContactSyncService();
   bool _isLoading = true;
 
   @override
@@ -70,7 +72,10 @@ class _ClientListState extends State<ClientList> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error: ${e.toString()}'), backgroundColor: Colors.red),
+          SnackBar(
+            content: Text('Error: ${e.toString()}'),
+            backgroundColor: Colors.red,
+          ),
         );
         setState(() => _isLoading = false);
       }
@@ -115,6 +120,50 @@ class _ClientListState extends State<ClientList> {
     );
   }
 
+  Future<void> _syncAllClientsToContacts() async {
+    try {
+      final hasPermission = await _contactSyncService.hasContactPermission();
+      if (!hasPermission && mounted) {
+        final granted = await _contactSyncService.requestContactPermission();
+        if (!granted) {
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('Contact permission required to sync'),
+              ),
+            );
+          }
+          return;
+        }
+      }
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Syncing clients to contacts...')),
+        );
+      }
+
+      final clients = _fullClientList.map((c) => c.client).toList();
+      final results = await _contactSyncService.syncClientsToContacts(clients);
+
+      if (mounted) {
+        final successful = results.values.where((r) => r).length;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Synced $successful client(s) to contacts'),
+            backgroundColor: Colors.green,
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Sync failed: ${e.toString()}')));
+      }
+    }
+  }
+
   @override
   void dispose() {
     _searchController.dispose();
@@ -128,6 +177,11 @@ class _ClientListState extends State<ClientList> {
         title: const Text("Clients"),
         actions: [
           IconButton(
+            icon: const Icon(Icons.contacts, color: AppTheme.primaryGold),
+            onPressed: _syncAllClientsToContacts,
+            tooltip: 'Sync to contacts',
+          ),
+          IconButton(
             icon: const Icon(Icons.refresh, color: AppTheme.primaryGold),
             onPressed: _loadClients,
           ),
@@ -138,7 +192,9 @@ class _ClientListState extends State<ClientList> {
         ],
       ),
       body: _isLoading
-          ? const Center(child: CircularProgressIndicator(color: AppTheme.primaryGold))
+          ? const Center(
+              child: CircularProgressIndicator(color: AppTheme.primaryGold),
+            )
           : Column(
               children: [
                 _buildSearchBar(),
@@ -206,7 +262,11 @@ class _ClientListState extends State<ClientList> {
                       ),
                       if (client.isVip) ...[
                         const SizedBox(width: 8),
-                        const Icon(Icons.star, color: AppTheme.primaryGold, size: 18),
+                        const Icon(
+                          Icons.star,
+                          color: AppTheme.primaryGold,
+                          size: 18,
+                        ),
                       ],
                     ],
                   ),
@@ -215,11 +275,15 @@ class _ClientListState extends State<ClientList> {
                     '${data['event']} • ${data['orders']} orders',
                     style: TextStyle(color: subTextColor, fontSize: 13),
                   ),
-                  if (client.allergens != null && client.allergens!.isNotEmpty) ...[
+                  if (client.allergens != null &&
+                      client.allergens!.isNotEmpty) ...[
                     const SizedBox(height: 6),
                     Text(
                       '⚠️ Allergies: ${client.allergens!}',
-                      style: const TextStyle(color: Colors.redAccent, fontSize: 12),
+                      style: const TextStyle(
+                        color: Colors.redAccent,
+                        fontSize: 12,
+                      ),
                     ),
                   ],
                   const SizedBox(height: 6),
@@ -234,7 +298,10 @@ class _ClientListState extends State<ClientList> {
                       const SizedBox(width: 12),
                       if (data['isActive'])
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 3,
+                          ),
                           decoration: BoxDecoration(
                             color: Colors.green.withOpacity(0.25),
                             borderRadius: BorderRadius.circular(10),
@@ -310,9 +377,7 @@ class _ClientListState extends State<ClientList> {
           final bool isSelected = _selectedFilter == label;
           return ActionChip(
             label: Text(label),
-            labelStyle: TextStyle(
-              color: isSelected ? Colors.black : textColor,
-            ),
+            labelStyle: TextStyle(color: isSelected ? Colors.black : textColor),
             backgroundColor: isSelected ? AppTheme.primaryGold : cardColor,
             onPressed: () => _updateFilter(label),
             side: BorderSide.none,
@@ -365,7 +430,7 @@ class _ClientListState extends State<ClientList> {
               style: const TextStyle(
                 fontSize: 22,
                 fontWeight: FontWeight.bold,
-                color: Colors.white, 
+                color: Colors.white,
               ),
             ),
             const SizedBox(height: 4),
