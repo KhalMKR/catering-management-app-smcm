@@ -39,19 +39,6 @@ class _HomeDashboardState extends State<HomeDashboard> {
     super.dispose();
   }
 
-  Future<void> _logout(BuildContext context) async {
-    try {
-      await authService.value.logOut();
-      if (mounted) {
-        Navigator.of(context).pushNamedAndRemoveUntil('/', (route) => false);
-      }
-    } catch (e) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Logout failed')));
-    }
-  }
-
   Future<void> _loadDashboardData() async {
     setState(() => _loading = true);
 
@@ -242,11 +229,7 @@ class _HomeDashboardState extends State<HomeDashboard> {
                 ),
             ],
           ),
-          IconButton(
-            icon: const Icon(Icons.logout, color: AppTheme.primaryGold),
-            onPressed: () => _logout(context),
-            tooltip: 'Logout',
-          ),
+
         ],
       ),
       body: Padding(

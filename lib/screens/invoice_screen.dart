@@ -143,14 +143,18 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
         ? _allDocuments 
         : _allDocuments.where((doc) => doc.isReceipt).toList();
     
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final textColor = Theme.of(context).textTheme.bodyLarge?.color ?? Colors.black;
-    final subTextColor = Theme.of(context).textTheme.bodyMedium?.color ?? Colors.grey;
+    final scaffoldBg = Theme.of(context).scaffoldBackgroundColor;
+    final appBarBg = Theme.of(context).appBarTheme.backgroundColor;
+    final cardColor = Theme.of(context).cardColor;
+    final textColor = Theme.of(context).textTheme.bodyLarge?.color;
+    final subTextColor = Theme.of(context).textTheme.bodyMedium?.color;
 
     return Scaffold(
+      backgroundColor: scaffoldBg,
       appBar: AppBar(
         title: const Text("Documents"),
         centerTitle: false,
+        backgroundColor: appBarBg,
         actions: [
           IconButton(
             icon: const Icon(Icons.refresh),
@@ -164,7 +168,7 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
         children: [
           Container(
             padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 16),
-            color: isDark ? Colors.black : Colors.grey[200],
+            color: Theme.of(context).brightness == Brightness.dark ? Colors.black : Colors.grey[200],
             child: Row(
               children: [
                 _buildTabButton("Invoices", 0),
@@ -206,16 +210,9 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
                     margin: const EdgeInsets.only(bottom: 12),
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: Theme.of(context).cardColor,
+                      color: cardColor, 
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(color: Colors.grey.withOpacity(0.1)),
-                      boxShadow: [
-                         BoxShadow(
-                           color: Colors.black.withOpacity(0.05),
-                           blurRadius: 5,
-                           offset: const Offset(0, 2),
-                         )
-                      ]
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -315,7 +312,7 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
         children: [
           Icon(Icons.folder_off, size: 50, color: Theme.of(context).disabledColor),
           const SizedBox(height: 16),
-          Text("No documents found", style: TextStyle(color: Theme.of(context).disabledColor)),
+          Text("No documents found", style: TextStyle(color: Theme.of(context).textTheme.bodyMedium?.color)),
         ],
       ),
     );
@@ -370,7 +367,7 @@ class InvoiceDetailDialog extends StatefulWidget {
 }
 
 class _InvoiceDetailDialogState extends State<InvoiceDetailDialog> {
-    final DatabaseService _db = DatabaseService();
+  final DatabaseService _db = DatabaseService();
   bool _isLoading = true;
   bool _isExporting = false;
   
@@ -477,6 +474,40 @@ class _InvoiceDetailDialogState extends State<InvoiceDetailDialog> {
     }
   }
 
+  Future<void> _showPaymentConfirmation() async {
+    final bool? confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) {
+        final cardColor = Theme.of(context).cardColor;
+        final textColor = Theme.of(context).textTheme.bodyLarge?.color;
+        
+        return AlertDialog(
+          backgroundColor: cardColor,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          title: Text("Confirm Payment", style: TextStyle(color: textColor, fontWeight: FontWeight.bold)),
+          content: Text(
+            "Are you sure you want to mark this invoice as PAID?\n\nThis will update the revenue dashboard and enable receipt generation.",
+            style: TextStyle(color: Theme.of(context).textTheme.bodyMedium?.color),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text("Cancel"),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text("Confirm Paid", style: TextStyle(color: Colors.green, fontWeight: FontWeight.bold)),
+            ),
+          ],
+        );
+      }
+    );
+
+    if (confirmed == true) {
+      _updateStatus('paid');
+    }
+  }
+
   Future<void> _exportPdf() async {
     if (_booking == null || _client == null) return;
     
@@ -512,13 +543,14 @@ class _InvoiceDetailDialogState extends State<InvoiceDetailDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final bgColor = Theme.of(context).cardColor;
+    final cardColor = Theme.of(context).cardColor;
     final textColor = Theme.of(context).textTheme.bodyLarge?.color;
     final subTextColor = Theme.of(context).textTheme.bodyMedium?.color;
+    final canvasColor = Theme.of(context).canvasColor;
 
     if (_isLoading) {
       return AlertDialog(
-        backgroundColor: bgColor,
+        backgroundColor: cardColor,
         content: const SizedBox(
           height: 100, 
           child: Center(child: CircularProgressIndicator(color: AppTheme.primaryGold))
@@ -530,7 +562,7 @@ class _InvoiceDetailDialogState extends State<InvoiceDetailDialog> {
     final bool isReceipt = ['paid', 'completed'].contains(_currentStatus.toLowerCase());
     
     return AlertDialog(
-      backgroundColor: bgColor,
+      backgroundColor: cardColor,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       title: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -551,10 +583,7 @@ class _InvoiceDetailDialogState extends State<InvoiceDetailDialog> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _buildDetailRow(
-                isReceipt ? "Receipt ID" : "Invoice ID", 
-                "${isReceipt ? 'REC' : 'INV'}-${widget.displayId}", textColor!
-              ),
+              _buildDetailRow(isReceipt ? "Receipt ID" : "Invoice ID", "${isReceipt ? 'REC' : 'INV'}-${widget.displayId}", textColor),
               _buildDetailRow("Client", widget.clientName, textColor),
               _buildDetailRow("Date", _booking?.eventDate ?? "N/A", textColor),
               _buildDetailRow("Event", _booking?.eventName ?? "N/A", textColor),
@@ -578,7 +607,7 @@ class _InvoiceDetailDialogState extends State<InvoiceDetailDialog> {
                 )
               else
                 ..._items.map((item) {
-                   double price = 0.0;
+                  double price = 0.0;
                    if (item.menuItemsId != null && _itemPrices.containsKey(item.menuItemsId)) {
                     price = _itemPrices[item.menuItemsId]!;
                   } else if (item.customItemName != null) {
@@ -587,6 +616,7 @@ class _InvoiceDetailDialogState extends State<InvoiceDetailDialog> {
                       price = _priceByName[cleanName]!;
                     }
                   }
+
                   final rowTotal = price * item.quantity;
                   
                   String displayName = item.customItemName ?? '';
@@ -625,7 +655,7 @@ class _InvoiceDetailDialogState extends State<InvoiceDetailDialog> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12),
                 decoration: BoxDecoration(
-                  color: Theme.of(context).canvasColor,
+                  color: canvasColor,
                   borderRadius: BorderRadius.circular(8),
                   border: Border.all(color: Colors.grey.withOpacity(0.2)),
                 ),
@@ -633,7 +663,7 @@ class _InvoiceDetailDialogState extends State<InvoiceDetailDialog> {
                   child: DropdownButton<String>(
                     value: ['pending', 'paid', 'completed', 'cancelled'].contains(_currentStatus) ? _currentStatus : 'pending',
                     isExpanded: true,
-                    dropdownColor: bgColor,
+                    dropdownColor: cardColor,
                     style: TextStyle(color: textColor),
                     items: const [
                       DropdownMenuItem(value: 'pending', child: Text("⏳ Pending")),
@@ -641,8 +671,14 @@ class _InvoiceDetailDialogState extends State<InvoiceDetailDialog> {
                       DropdownMenuItem(value: 'completed', child: Text("🏁 Completed")),
                       DropdownMenuItem(value: 'cancelled', child: Text("❌ Cancelled")),
                     ],
+
                     onChanged: (val) {
-                      if (val != null) _updateStatus(val);
+                      if (val == null) return;
+                      if (val == 'paid' && _currentStatus == 'pending') {
+                        _showPaymentConfirmation();
+                      } else {
+                        _updateStatus(val);
+                      }
                     },
                   ),
                 ),
@@ -670,7 +706,7 @@ class _InvoiceDetailDialogState extends State<InvoiceDetailDialog> {
     );
   }
 
-  Widget _buildDetailRow(String label, String value, Color textColor) {
+  Widget _buildDetailRow(String label, String value, Color? textColor) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 4),
       child: Row(
