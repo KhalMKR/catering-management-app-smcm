@@ -46,9 +46,12 @@ dependencies:
   url_launcher: ^6.3.2
   logger: ^2.3.0
 
-  # Firebase packages for authentication:
+  # Firebase packages for authentication and notifications:
   firebase_core: ^4.3.0
   firebase_auth: ^6.1.3
+  firebase_messaging: ^16.1.0
+  flutter_local_notifications: ^17.0.0
+  workmanager: ^0.5.2
 
   # Supabase package for database and storage:
   supabase_flutter: ^2.10.2
