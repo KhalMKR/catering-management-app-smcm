@@ -1,20 +1,8 @@
 # catering_management_app
+Flutter Framework Project for a Catering Management App
 
-A new Flutter project.
 
 ## Getting Started
 
-This project is a starting point for a Flutter application.
-
-A few resources to get you started if this is your first Flutter project:
-
-- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
-
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
 # Chung.Co-Catering-Management-App
 Project G02-T15 for TMA3084
-
-Cubaan haziq
