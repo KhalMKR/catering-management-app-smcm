@@ -90,11 +90,21 @@ class _ClientListState extends State<ClientList> {
       results = results.where((data) => data.client.isVip).toList();
     } else if (_selectedFilter == 'Recent') {
       results = results.where((data) => data.extraData['isActive']).toList();
+    } else if (_selectedFilter == 'Allergies') {
+      // SIMULATED CR-03 — filters clients with recorded allergens
+      results = results.where((data) {
+        final allergens = data.client.allergens;
+        return allergens != null && allergens.trim().isNotEmpty;
+      }).toList();
     }
 
     if (query.isNotEmpty) {
+      // SIMULATED CR-03 — extends search matching to client allergens
       results = results.where((data) {
-        return data.client.name.toLowerCase().contains(query);
+        final nameMatch = data.client.name.toLowerCase().contains(query);
+        final allergenMatch =
+            data.client.allergens?.toLowerCase().contains(query) ?? false;
+        return nameMatch || allergenMatch;
       }).toList();
     }
     if (mounted) setState(() => _filteredClients = results);
@@ -365,7 +375,8 @@ class _ClientListState extends State<ClientList> {
   }
 
   Widget _buildFilterChips() {
-    final filters = ['All Clients', 'VIP', 'Recent', 'Favorites'];
+    // SIMULATED CR-03 — replaces unhandled Favorites chip with Allergies
+    final filters = ['All Clients', 'VIP', 'Recent', 'Allergies'];
     final cardColor = Theme.of(context).cardColor;
     final textColor = Theme.of(context).textTheme.bodyLarge?.color;
 
