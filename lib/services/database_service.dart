@@ -354,7 +354,7 @@ class DatabaseService {
           .from('bookings')
           .select('id')
           .eq('event_date', date)
-  //CR-01 — exclude cancelled bookings from daily capacity count
+  // SIMULATED CR-01 — exclude cancelled bookings from daily capacity count
           .neq('status', 'cancelled');
 
       return response.length < 2;
