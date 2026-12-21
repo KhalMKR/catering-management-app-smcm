@@ -12,7 +12,8 @@ class GeminiService {
   final DatabaseService _db = DatabaseService();
 
   GeminiService() {
-    model = GenerativeModel(model: 'models/gemini-2.5-flash', apiKey: apiKey);
+        // SIMULATED CR-02 - replace retired gemini-2.5-flash model id
+    model = GenerativeModel(model: 'models/gemini-3.5-flash-lite', apiKey: apiKey);
   }
 
   /// Get context about bookings and menu for the AI
